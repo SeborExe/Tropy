@@ -84,7 +84,7 @@ def query(rules_need, bbox):
 def request(url, data=None):
     body = urllib.parse.urlencode(data).encode() if data else None
     req = urllib.request.Request(url, data=body, headers={"User-Agent": AGENT, "Accept": "application/json"})
-    for attempt in range(8):
+    for attempt in range(16):
         try:
             with urllib.request.urlopen(req, timeout=300) as r:
                 out = json.loads(r.read().decode("utf-8"))
@@ -93,11 +93,11 @@ def request(url, data=None):
                 raise RuntimeError(remark)
             return out
         except urllib.error.HTTPError as e:
-            if e.code not in (429, 502, 503, 504) or attempt == 7:
+            if e.code not in (429, 502, 503, 504) or attempt == 15:
                 raise
             err = e
         except (urllib.error.URLError, TimeoutError, RuntimeError, json.JSONDecodeError) as e:
-            if attempt == 7:
+            if attempt == 15:
                 raise
             err = e
         wait = min(30 * (attempt + 1), 120)
