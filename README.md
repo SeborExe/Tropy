@@ -18,9 +18,9 @@ Mapa podróży na Androida: wybierasz miasto i zainteresowania, a z pokazanych m
 3. W zakładce **Actions** otwórz zadanie „Zbuduj APK”. Gdy się skończy, na dole strony pobierz `tropy-apk`.
 4. Rozpakuj archiwum, prześlij `app-release.apk` na telefon i otwórz. Android poprosi o zgodę na instalację spoza sklepu.
 
-Pierwsze zadanie pobiera też miejsca z OpenStreetMap i zapisuje je w repozytorium, razem z folderem `android/`. Potem zrób `git pull`.
+Miejsca z OpenStreetMap pobiera osobne zadanie: **Actions → Pobierz miejsca → Run workflow**. Trwa długo, bo publiczny serwer bywa przeciążony. Na koniec samo uruchamia budowanie nowego APK.
 
-Zadanie potrzebuje prawa zapisu. Gdy krok „Zapisz pobrane miejsca” zgłasza błąd 403, włącz *Settings → Actions → General → Workflow permissions → Read and write*.
+Oba zadania zapisują swoje wyniki w repozytorium (miejsca i folder `android/`), więc potem zrób `git pull`. Gdy krok zapisu zgłasza błąd 403, włącz *Settings → Actions → General → Workflow permissions → Read and write*.
 
 ## Praca na własnym komputerze
 
@@ -49,9 +49,9 @@ flutter run
 1. Dopisz wiersz do `CITIES` w `tools/build_taxonomy.py`: nazwa, środek i prostokąt (południe, zachód, północ, wschód).
 2. `python3 tools/build_taxonomy.py`
 3. `echo "[]" > assets/data/osm/ID_MIASTA.json`
-4. Wyślij zmiany. Brakujące miejsca pobiorą się przy budowaniu.
+4. Wyślij zmiany i uruchom **Pobierz miejsca** z pustym polem: pobiorą się tylko miasta bez danych.
 
-Miejsca odświeżysz przez *Actions → Zbuduj APK → Run workflow* z zaznaczonym polem odświeżania. Rób to najwyżej co kilka tygodni: publiczny serwer Overpass nie jest przeznaczony do częstych, dużych pobrań.
+Miejsca odświeżysz tym samym zadaniem, wpisując id miast, np. `tokyo kyoto`. Rób to najwyżej co kilka tygodni: publiczny serwer Overpass nie jest przeznaczony do częstych, dużych pobrań.
 
 ## Import: co trafia do aplikacji
 
