@@ -24,7 +24,7 @@ Oba zadania zapisują swoje wyniki w repozytorium (miejsca i folder `android/`),
 
 ## Praca na własnym komputerze
 
-Potrzebne: Flutter 3.50 lub nowszy i Android Studio.
+Potrzebne: Flutter 3.50 lub nowszy, Android Studio i Java 21 (wymaga jej biblioteka map).
 
 ```
 python3 tools/setup_android.py   # tylko gdy nie ma jeszcze folderu android/
