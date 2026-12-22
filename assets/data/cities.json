@@ -1,0 +1,86 @@
+[
+ {
+  "id": "tokyo",
+  "pl": "Tokio",
+  "en": "Tokyo",
+  "native": "東京",
+  "countryPl": "Japonia",
+  "countryEn": "Japan",
+  "color": "#E0303F",
+  "center": [
+   35.682,
+   139.745
+  ],
+  "bbox": [
+   35.53,
+   139.56,
+   35.82,
+   139.92
+  ],
+  "tagPl": "Neon, ramen i anime na każdym rogu",
+  "tagEn": "Neon, ramen and anime on every corner"
+ },
+ {
+  "id": "kyoto",
+  "pl": "Kioto",
+  "en": "Kyoto",
+  "native": "京都",
+  "countryPl": "Japonia",
+  "countryEn": "Japan",
+  "color": "#6B2FA3",
+  "center": [
+   35.005,
+   135.755
+  ],
+  "bbox": [
+   34.92,
+   135.65,
+   35.08,
+   135.84
+  ],
+  "tagPl": "Tysiąc świątyń i bambusowe lasy",
+  "tagEn": "A thousand temples and bamboo groves"
+ },
+ {
+  "id": "seoul",
+  "pl": "Seul",
+  "en": "Seoul",
+  "native": "서울",
+  "countryPl": "Korea Południowa",
+  "countryEn": "South Korea",
+  "color": "#0B6FD0",
+  "center": [
+   37.555,
+   126.99
+  ],
+  "bbox": [
+   37.43,
+   126.8,
+   37.69,
+   127.18
+  ],
+  "tagPl": "Pałace, targi nocne i K-pop",
+  "tagEn": "Palaces, night markets and K-pop"
+ },
+ {
+  "id": "paris",
+  "pl": "Paryż",
+  "en": "Paris",
+  "native": "Paris",
+  "countryPl": "Francja",
+  "countryEn": "France",
+  "color": "#0E8F7E",
+  "center": [
+   48.861,
+   2.335
+  ],
+  "bbox": [
+   48.81,
+   2.22,
+   48.91,
+   2.47
+  ],
+  "tagPl": "Croissanty, bulwary i kino",
+  "tagEn": "Croissants, boulevards and cinema"
+ }
+]

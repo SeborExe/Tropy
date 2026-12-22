@@ -1,0 +1,77 @@
+name: Zbuduj APK
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      refresh:
+        description: Pobierz od nowa miejsca z OpenStreetMap
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Testy importu
+        run: python3 -m unittest discover tools
+
+      # Pierwsze uruchomienie pobiera miejsca, kolejne korzystają z zapisanych.
+      # Gdy serwer OSM nie odpowiada, aplikacja i tak się zbuduje.
+      - name: Miejsca z OpenStreetMap
+        if: github.event_name != 'pull_request'
+        continue-on-error: true
+        run: python3 tools/import_osm.py ${{ inputs.refresh && ' ' || '--if-empty' }}
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.4
+          channel: stable
+          cache: true
+
+      - run: python3 tools/setup_android.py
+      - run: flutter pub get
+      - run: flutter analyze --no-fatal-infos --no-fatal-warnings
+      - run: flutter test
+
+      # Stały klucz testowy: nowsza wersja APK instaluje się na starszej bez utraty podróży.
+      - name: Klucz testowy
+        run: mkdir -p ~/.android && cp tools/test.keystore ~/.android/debug.keystore
+
+      - run: flutter build apk --release --build-number=${{ github.run_number }}
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: tropy-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+
+      - name: Raport z importu
+        if: always()
+        run: if [ -f tools/report.md ]; then cat tools/report.md >> "$GITHUB_STEP_SUMMARY"; fi
+
+      - name: Zapisz pobrane miejsca i folder android
+        if: github.event_name != 'pull_request'
+        continue-on-error: true
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/data android pubspec.lock
+          if [ -f tools/report.md ]; then git add tools/report.md; fi
+          git diff --cached --quiet || (git commit -m "Miejsca z OpenStreetMap i projekt Android" && git push)

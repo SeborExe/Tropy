@@ -1,0 +1,71 @@
+# Tropy
+
+Mapa podróży na Androida: wybierasz miasto i zainteresowania, a z pokazanych miejsc układasz plan i odhaczasz, gdzie już byłeś.
+
+## Pierwszy plik APK (bez instalowania Fluttera)
+
+1. Załóż na GitHubie puste repozytorium, np. `tropy`, bez README.
+2. W rozpakowanym folderze projektu uruchom:
+
+   ```
+   git init -b main
+   git add -A
+   git commit -m "Pierwsza wersja"
+   git remote add origin https://github.com/TWOJ_LOGIN/tropy.git
+   git push -u origin main
+   ```
+
+3. W zakładce **Actions** otwórz zadanie „Zbuduj APK”. Gdy się skończy, na dole strony pobierz `tropy-apk`.
+4. Rozpakuj archiwum, prześlij `app-release.apk` na telefon i otwórz. Android poprosi o zgodę na instalację spoza sklepu.
+
+Pierwsze zadanie pobiera też miejsca z OpenStreetMap i zapisuje je w repozytorium, razem z folderem `android/`. Potem zrób `git pull`.
+
+Zadanie potrzebuje prawa zapisu. Gdy krok „Zapisz pobrane miejsca” zgłasza błąd 403, włącz *Settings → Actions → General → Workflow permissions → Read and write*.
+
+## Praca na własnym komputerze
+
+Potrzebne: Flutter 3.50 lub nowszy i Android Studio.
+
+```
+python3 tools/setup_android.py   # tylko gdy nie ma jeszcze folderu android/
+flutter pub get
+flutter test
+flutter run
+```
+
+## Gdzie co jest
+
+| Plik | Do czego służy |
+|---|---|
+| `tools/build_taxonomy.py` | Kategorie, podkategorie, reguły OSM i miasta. Tu dodajesz nowe |
+| `assets/data/curated.json` | Miejsca polecane ręcznie, z opisem i wskazówką |
+| `assets/data/osm/` | Miejsca z OpenStreetMap. Nie edytuj, import je nadpisuje |
+| `tools/import_osm.py` | Import z OpenStreetMap i sprawdzanie ręcznych współrzędnych |
+| `lib/screens/` | Ekrany aplikacji |
+| `lib/app_state.dart` | Podróże i ich zapis w telefonie |
+
+### Nowe miasto
+
+1. Dopisz wiersz do `CITIES` w `tools/build_taxonomy.py`: nazwa, środek i prostokąt (południe, zachód, północ, wschód).
+2. `python3 tools/build_taxonomy.py`
+3. `echo "[]" > assets/data/osm/ID_MIASTA.json`
+4. Wyślij zmiany. Brakujące miejsca pobiorą się przy budowaniu.
+
+Miejsca odświeżysz przez *Actions → Zbuduj APK → Run workflow* z zaznaczonym polem odświeżania. Rób to najwyżej co kilka tygodni: publiczny serwer Overpass nie jest przeznaczony do częstych, dużych pobrań.
+
+## Import: co trafia do aplikacji
+
+Każda podkategoria ma w mieście do 150 miejsc. Wygrywają te najlepiej opisane w OSM (strona, godziny, wpis w Wikidanych). **To nie jest ranking jakości**, tylko kompletności danych.
+
+`tools/report.md` pokazuje, które ręczne miejsca przesunięto, a które trzeba sprawdzić samemu. Miejsca bez potwierdzonego położenia mają w aplikacji dopisek, że jest ono przybliżone.
+
+## Przed publikacją w Google Play
+
+- Wybierz ostateczny identyfikator aplikacji (teraz `app.tropy.tropy` w `android/app/build.gradle.kts`). Po publikacji nie da się go zmienić.
+- Sprawdź, czy nazwa „Tropy” jest wolna.
+- Utwórz własny klucz podpisu. `tools/test.keystore` jest publiczny i służy tylko do testów.
+- Przygotuj politykę prywatności: aplikacja używa lokalizacji, na razie tylko w telefonie.
+
+## Źródła i licencje
+
+Mapa: OpenFreeMap © OpenMapTiles. Dane: © autorzy OpenStreetMap, licencja ODbL. Krótkie opisy: Wikidane, CC0. Informacja o źródłach musi pozostać widoczna w aplikacji.

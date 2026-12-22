@@ -1,0 +1,13 @@
+.dart_tool/
+.flutter-plugins-dependencies
+.idea/
+*.iml
+build/
+__pycache__/
+# Klucz podpisu do Google Play: nigdy nie trafia do repozytorium
+android/key.properties
+*.jks
+*.keystore
+android/local.properties
+android/.gradle/
+!tools/test.keystore
