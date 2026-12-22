@@ -16,6 +16,7 @@ import 'place_sheet.dart';
 const _mapStyle = 'https://tiles.openfreemap.org/styles/liberty';
 const _foundSource = 'found';
 const _planSource = 'plan';
+const _meSource = 'me';
 const _clusterLayer = 'found-clusters';
 const _foundLayer = 'found-points';
 const _planLayer = 'plan-points';
@@ -42,6 +43,7 @@ class _MapScreenState extends State<MapScreen> {
   String _query = '';
   String? _category;
   Position? _me;
+  StreamSubscription<Position>? _following;
   bool _locating = false;
 
   AppState get _state => widget.state;
@@ -56,6 +58,7 @@ class _MapScreenState extends State<MapScreen> {
   @override
   void dispose() {
     _state.removeListener(_changed);
+    unawaited(_following?.cancel());
     _sheet.dispose();
     super.dispose();
   }
@@ -185,6 +188,18 @@ class _MapScreenState extends State<MapScreen> {
         ),
       );
       await map.addSymbolLayer(_planSource, 'plan-labels', label, minzoom: 12, enableInteraction: false);
+      await map.addSource(_meSource, const GeojsonSourceProperties(data: empty));
+      await map.addCircleLayer(
+        _meSource,
+        'me-dot',
+        const CircleLayerProperties(
+          circleColor: '#1A73E8',
+          circleRadius: 8,
+          circleStrokeColor: '#FFFFFF',
+          circleStrokeWidth: 3,
+        ),
+        enableInteraction: false,
+      );
     } on Object catch (e) {
       debugPrint('Warstwy mapy: $e');
       return;
@@ -192,6 +207,41 @@ class _MapScreenState extends State<MapScreen> {
     if (!mounted) return;
     _styleReady = true;
     await _syncMap();
+    await _drawMe();
+  }
+
+  /// Niebieska kropka „tu jesteś”.
+  Future<void> _drawMe() async {
+    final me = _me;
+    if (me == null || !_styleReady) return;
+    try {
+      await _map!.setGeoJsonSource(_meSource, {
+        'type': 'FeatureCollection',
+        'features': [
+          {
+            'type': 'Feature',
+            'properties': <String, Object>{},
+            'geometry': {
+              'type': 'Point',
+              'coordinates': [me.longitude, me.latitude],
+            },
+          },
+        ],
+      });
+    } on Object catch (e) {
+      debugPrint('Kropka lokalizacji: $e');
+    }
+  }
+
+  /// Po pierwszym ustaleniu pozycji kropka i odległości podążają za użytkownikiem.
+  void _follow() {
+    _following ??= Geolocator.getPositionStream(
+      locationSettings: const LocationSettings(distanceFilter: 15),
+    ).listen((position) {
+      if (!mounted) return;
+      setState(() => _me = position);
+      unawaited(_drawMe());
+    }, onError: (Object e) => debugPrint('Lokalizacja: $e'));
   }
 
   /// Wysyła na mapę aktualne miejsca. Gdy zmiany przychodzą szybko, liczy się ostatnia.
@@ -313,6 +363,9 @@ class _MapScreenState extends State<MapScreen> {
     });
     if (found == null) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_state.s.noLocation)));
+    } else {
+      unawaited(_drawMe());
+      _follow();
     }
     return found != null;
   }
@@ -377,7 +430,6 @@ class _MapScreenState extends State<MapScreen> {
               onMapClick: _onMapClick,
               featureTapsTriggersMapClick: true,
               tiltGesturesEnabled: false,
-              myLocationEnabled: _me != null,
               // Informacja o źródle mapy jest stale widoczna w lewym górnym rogu.
               attributionEnabled: false,
               compassViewPosition: CompassViewPosition.topLeft,
