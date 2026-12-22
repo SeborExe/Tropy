@@ -75,6 +75,16 @@ class Catalog {
     return counts;
   }
 
+  /// Szuka w nazwach miejsc i podkategorii, więc „ramen” znajdzie też Ichiran.
+  bool matchesQuery(Place place, String query) {
+    final q = query.trim().toLowerCase();
+    return place.matches(q) ||
+        place.subs.any((id) {
+          final sub = subs[id]!;
+          return sub.pl.toLowerCase().contains(q) || sub.en.toLowerCase().contains(q);
+        });
+  }
+
   List<Place> matching(String cityId, Set<String> selected) => [
     for (final p in placesIn(cityId))
       if (p.subs.any(selected.contains)) p,

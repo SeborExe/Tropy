@@ -86,7 +86,7 @@ class _MapScreenState extends State<MapScreen> {
 
   List<Place> _visible(List<Place> inMode) => [
     for (final p in inMode)
-      if ((_category == null || _categoryId(p) == _category) && p.matches(_query)) p,
+      if ((_category == null || _categoryId(p) == _category) && _state.catalog.matchesQuery(p, _query)) p,
   ];
 
   double? _distance(Place p) {
@@ -251,9 +251,13 @@ class _MapScreenState extends State<MapScreen> {
     }
   }
 
+  /// Ustawia mapę tak, żeby punkt był nad panelem, a nie pod nim.
   void _fly(double lat, double lng, double zoom) {
+    final shift = MediaQuery.sizeOf(context).height * 0.22;
+    final degreesPerPixel = 360 / (512 * pow(2, zoom)) * cos(lat * pi / 180);
     unawaited(
-      _map?.animateCamera(CameraUpdate.newLatLngZoom(LatLng(lat, lng), zoom)) ?? Future<void>.value(),
+      _map?.animateCamera(CameraUpdate.newLatLngZoom(LatLng(lat - shift * degreesPerPixel, lng), zoom)) ??
+          Future<void>.value(),
     );
   }
 

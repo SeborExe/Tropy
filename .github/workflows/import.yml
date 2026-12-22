@@ -29,6 +29,7 @@ jobs:
       - name: Import z OpenStreetMap
         id: osm
         continue-on-error: true
+        timeout-minutes: 165
         env:
           CITIES: ${{ inputs.cities }}
         run: |

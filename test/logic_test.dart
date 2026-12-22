@@ -63,6 +63,14 @@ void main() {
     expect((feature['properties'] as Map)['c'], startsWith('#'));
   });
 
+  test('wyszukiwanie obejmuje nazwę podkategorii', () async {
+    final catalog = await Catalog.load();
+    final ichiran = catalog.placesIn('tokyo').firstWhere((p) => p.label.startsWith('Ichiran'));
+    expect(catalog.matchesQuery(ichiran, ' Ramen'), isTrue);
+    expect(catalog.matchesQuery(ichiran, '一蘭'), isTrue);
+    expect(catalog.matchesQuery(ichiran, 'sushi'), isFalse);
+  });
+
   test('polska odmiana', () {
     const s = Strings('pl');
     expect([1, 2, 5, 12, 22, 25, 112].map(s.places), [
