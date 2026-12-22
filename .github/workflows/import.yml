@@ -49,7 +49,7 @@ jobs:
           if [ -f tools/report.md ]; then git add tools/report.md; fi
           if git diff --cached --quiet; then echo "Brak nowych danych"; exit 0; fi
           git commit -m "Miejsca z OpenStreetMap"
-          git pull --rebase
+          git pull --rebase --autostash
           git push
           gh workflow run build.yml --ref "$GITHUB_REF_NAME"
 
