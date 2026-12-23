@@ -45,3 +45,19 @@
 - **Pokémon Center Osaka**: brak w OSM pod tą nazwą, sprawdź ręcznie
 - **Tenjinbashisuji Shopping Street**: przesunięto o 94 m
 - **Nakanoshima Park**: przesunięto o 67 m
+
+## Fukuoka: 2317 miejsc z OSM
+
+- **Nakasu Yatai**: brak w OSM pod tą nazwą, sprawdź ręcznie
+- **Ichiran Main Store**: brak w OSM pod tą nazwą, sprawdź ręcznie
+- **Canal City Hakata**: przesunięto o 58 m
+- **Fukuoka Castle Ruins**: brak w OSM pod tą nazwą, sprawdź ręcznie
+- **Dazaifu Tenmangu**: przesunięto o 191 m
+- **Nanzoin**: brak w OSM pod tą nazwą, sprawdź ręcznie
+- **teamLab Forest Fukuoka**: brak w OSM pod tą nazwą, sprawdź ręcznie
+- **Yanagibashi Rengo Market**: przesunięto o 262 m
+- **Tenjin Underground Mall**: przesunięto o 76 m
+- **Rakusuien**: brak w OSM pod tą nazwą, sprawdź ręcznie
+- **Uminonakamichi Seaside Park**: przesunięto o 382 m
+- **Nokonoshima Island Park**: najbliższy obiekt o tej nazwie jest 0.6 km dalej, sprawdź ręcznie
+- **Pokémon Center Fukuoka**: brak w OSM pod tą nazwą, sprawdź ręcznie
