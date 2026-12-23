@@ -45,6 +45,7 @@ flutter run
 | `lib/app_state.dart` | Podróże, profil zainteresowań i ich zapis w telefonie |
 | `lib/route_planner.dart` | Algorytm wyznaczania trasy |
 | `lib/route_builder.dart` | Dobór miejsc do trasy: zainteresowania, polecane, głód |
+| `lib/street_router.dart` | Drogi ulicami (OSRM) i wyszukiwarka adresów (Photon) |
 | `lib/opening_hours.dart` | Czytanie godzin otwarcia z OpenStreetMap |
 
 ### Nowe miasto
@@ -60,7 +61,9 @@ Miejsca odświeżysz tym samym zadaniem, wpisując id miast, np. `tokyo kyoto`. 
 
 - **Z planu**: wybiera podaną liczbę nieodwiedzonych miejsc tak, żeby droga była jak najkrótsza.
 - **Odkrywaj**: waży, jak ciekawe jest miejsce (polecane, dobrze opisane, zgodne z profilem i wcześniejszymi planami), i odejmuje czas dojścia. Podobne miejsca pod rząd są mniej warte, między posiłkami jest co najmniej 2,5 godziny, a zamknięte lokale odpadają, jeśli znamy ich godziny.
-- Czas dojścia to szacunek z odległości w linii prostej, a czas wizyty to typowa wartość dla podkategorii (`MINUTES` w `tools/build_taxonomy.py`).
+- Kolejność miejsc liczy się z odległości w linii prostej. Potem aplikacja raz pyta serwer OSRM (FOSSGIS) o drogę ulicami i zapisuje ją z podróżą. Gdy serwer nie odpowie, zostaje prosta linia.
+- Start to lokalizacja użytkownika albo wybrany punkt: z mapy, z naszych miejsc lub z wyszukiwarki adresów Photon.
+- Przejazdy komunikacją są szacowane, a czas wizyty to typowa wartość dla podkategorii (`MINUTES` w `tools/build_taxonomy.py`).
 - Dalej niż 45 km od centrum miasta trasa zaczyna się na środku mapy.
 
 ## Import: co trafia do aplikacji
@@ -74,8 +77,9 @@ Każda podkategoria ma w mieście do 150 miejsc. Wygrywają te najlepiej opisane
 - Wybierz ostateczny identyfikator aplikacji (teraz `app.tropy.tropy` w `android/app/build.gradle.kts`). Po publikacji nie da się go zmienić.
 - Sprawdź, czy nazwa „Tropy” jest wolna.
 - Utwórz własny klucz podpisu. `tools/test.keystore` jest publiczny i służy tylko do testów.
-- Przygotuj politykę prywatności: aplikacja używa lokalizacji, na razie tylko w telefonie.
+- **Zmień serwery w `lib/street_router.dart`.** Darmowy serwer dróg FOSSGIS pozwala na jedno zapytanie na sekundę i nie jest dla dużego ruchu, a Photon prosi o umiar. Do testów wystarczą, dla publicznej aplikacji potrzebny jest własny serwer albo plan z kluczem.
+- Przygotuj politykę prywatności. Punkt startu i przystanki trafiają na serwer FOSSGIS (Niemcy), a wyszukiwane adresy na serwer Photon. Reszta danych zostaje w telefonie.
 
 ## Źródła i licencje
 
-Mapa: OpenFreeMap © OpenMapTiles. Dane: © autorzy OpenStreetMap, licencja ODbL. Krótkie opisy: Wikidane, CC0. Informacja o źródłach musi pozostać widoczna w aplikacji.
+Mapa: OpenFreeMap © OpenMapTiles. Dane: © autorzy OpenStreetMap, licencja ODbL. Krótkie opisy: Wikidane, CC0. Drogi: OSRM na serwerze FOSSGIS. Adresy: Photon (komoot). Informacja o źródłach musi pozostać widoczna w aplikacji.

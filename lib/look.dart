@@ -10,6 +10,9 @@ const visitedColor = '#2B8A3E';
 Color accent(String hex, Brightness brightness) =>
     brightness == Brightness.dark ? Color.lerp(hexColor(hex), Colors.white, 0.4)! : hexColor(hex);
 
+/// Styl mapy OpenFreeMap dla jasnego i ciemnego motywu.
+String mapStyle(bool dark) => 'https://tiles.openfreemap.org/styles/${dark ? 'fiord' : 'liberty'}';
+
 const Map<String, IconData> categoryIcons = {
   'food': Icons.ramen_dining,
   'cafe': Icons.local_cafe,

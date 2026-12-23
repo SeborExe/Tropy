@@ -12,9 +12,13 @@ class Leg {
   factory Leg.between(double lat1, double lng1, double lat2, double lng2) {
     // Ulice są średnio o jakieś 30% dłuższe niż linia prosta.
     final meters = distanceMeters(lat1, lng1, lat2, lng2) * 1.3;
-    final walk = meters / 75;
+    return Leg.walkable(meters, meters / 75);
+  }
+
+  /// Długie dojścia zamienia na szacowany przejazd komunikacją.
+  factory Leg.walkable(double meters, double walk) {
     final transit = 12 + meters / 1000 * 2.6;
-    final walking = walk <= 25 || walk <= transit;
+    final walking = walk <= 30 || walk <= transit;
     return Leg(meters: meters, minutes: walking ? walk : transit, walking: walking);
   }
 
@@ -116,7 +120,7 @@ class RoutePlanner {
   late final List<List<double>> _legs;
   late final int _maxFood;
 
-  double get _travelCost => request.fixedChoice ? 1 : 0.14;
+  double get _travelCost => request.fixedChoice ? 1 : 0.2;
 
   /// Najciekawsze miejsca w rozsądnej odległości, żeby liczenie trwało ułamek sekundy.
   static List<RouteCandidate> _shortlist(List<RouteCandidate> pool, RouteRequest r) {

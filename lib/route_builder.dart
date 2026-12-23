@@ -14,6 +14,7 @@ class RouteOptions {
     required this.minutes,
     required this.food,
     required this.fromMe,
+    this.start,
     int? wanted,
   }) : wanted = wanted ?? count;
 
@@ -25,6 +26,9 @@ class RouteOptions {
   final int? minutes;
   final FoodWish food;
   final bool fromMe;
+
+  /// Wybrany punkt, gdy trasa nie zaczyna się od użytkownika.
+  final StartPoint? start;
 }
 
 /// Przystanek razem z dojściem, gotowy do pokazania na liście.
@@ -92,7 +96,14 @@ class RouteBuilder {
     );
     final stops = await _run(pool, request);
     if (stops.isEmpty) return null;
-    return TripRoute(stops: stops, lat: lat, lng: lng, fromMe: options.fromMe, discovered: options.discover);
+    return TripRoute(
+      stops: stops,
+      lat: lat,
+      lng: lng,
+      fromMe: options.fromMe,
+      discovered: options.discover,
+      startName: options.start?.name,
+    );
   }
 
   /// Liczy w tle, żeby mapa się nie zacinała.
@@ -157,11 +168,15 @@ class RouteBuilder {
     var lng = route.lng;
     var clock = 0.0;
     final steps = <RouteStep>[];
+    final streets = route.streets;
     for (final id in route.stops) {
       final place = state.catalog.place(id);
       if (place == null) continue;
       final sub = state.catalog.mainSub(place, {...trip.subs, ...state.interests});
-      final leg = Leg.between(lat, lng, place.lat, place.lng);
+      final street = streets != null && steps.length < streets.length ? streets[steps.length] : null;
+      final leg = street == null
+          ? Leg.between(lat, lng, place.lat, place.lng)
+          : Leg.walkable(street.meters, street.minutes);
       final visited = trip.visited.contains(id);
       clock += leg.minutes;
       final hours = now == null || visited ? null : OpeningHours.parse(place.hours);

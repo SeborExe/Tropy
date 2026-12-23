@@ -1,5 +1,6 @@
 import 'catalog.dart';
 import 'models.dart';
+import 'route_builder.dart';
 
 /// Zamienia miejsca na punkty GeoJSON, które rysuje mapa.
 Map<String, dynamic> placesGeoJson(Iterable<Place> places, Catalog catalog, Trip trip, String lang) => {
@@ -23,43 +24,43 @@ Map<String, dynamic> placesGeoJson(Iterable<Place> places, Catalog catalog, Trip
   ],
 };
 
-/// Linia trasy, punkt startu i ponumerowane przystanki.
-Map<String, dynamic> routeGeoJson(TripRoute route, Catalog catalog, Trip trip, String lang) {
-  final stops = [
-    for (final id in route.stops)
-      if (catalog.place(id) case final Place p) p,
-  ];
-  Map<String, dynamic> point(double lng, double lat, Map<String, dynamic> properties) => {
+/// Dojścia, punkt startu i ponumerowane przystanki.
+///
+/// Wszystkie odcinki idą ulicami, a te szybsze komunikacją (typ „hop”) są cieńsze.
+/// Dopóki nie ma danych o ulicach, odcinki są proste i cienkie.
+Map<String, dynamic> routeGeoJson(TripRoute route, List<RouteStep> steps, Catalog catalog, Trip trip, String lang) {
+  Map<String, dynamic> feature(String type, Object coordinates, Map<String, dynamic> properties) => {
     'type': 'Feature',
     'properties': properties,
-    'geometry': {
-      'type': 'Point',
-      'coordinates': [lng, lat],
-    },
+    'geometry': {'type': type, 'coordinates': coordinates},
   };
+  final streets = route.streets;
+  final whole = streets != null && streets.length == steps.length;
+  var at = [route.lng, route.lat];
+  final lines = <Map<String, dynamic>>[];
+  for (final (i, step) in steps.indexed) {
+    final to = [step.place.lng, step.place.lat];
+    if (whole && streets[i].points.length > 1) {
+      // Droga zaczyna się i kończy na ulicy, więc dociągamy ją do samych miejsc.
+      lines.add(feature('LineString', [at, ...streets[i].points, to], {'t': step.leg.walking ? 'line' : 'hop'}));
+    } else {
+      lines.add(feature('LineString', [at, to], {'t': 'hop'}));
+    }
+    at = to;
+  }
   return {
     'type': 'FeatureCollection',
     'features': [
-      {
-        'type': 'Feature',
-        'properties': {'t': 'line'},
-        'geometry': {
-          'type': 'LineString',
-          'coordinates': [
-            [route.lng, route.lat],
-            for (final p in stops) [p.lng, p.lat],
-          ],
-        },
-      },
-      point(route.lng, route.lat, {'t': 'start'}),
-      for (final (i, p) in stops.indexed)
-        point(p.lng, p.lat, {
+      ...lines,
+      feature('Point', [route.lng, route.lat], {'t': 'start'}),
+      for (final (i, step) in steps.indexed)
+        feature('Point', [step.place.lng, step.place.lat], {
           't': 'stop',
-          'pid': p.id,
-          'n': p.name(lang),
+          'pid': step.place.id,
+          'n': step.place.name(lang),
           'i': '${i + 1}',
-          'c': catalog.categoryOf(catalog.mainSub(p, trip.subs)).color,
-          'v': trip.visited.contains(p.id) ? 1 : 0,
+          'c': catalog.categoryOf(catalog.mainSub(step.place, trip.subs)).color,
+          'v': trip.visited.contains(step.place.id) ? 1 : 0,
         }),
     ],
   };

@@ -3,31 +3,46 @@ import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 
 import '../app_state.dart';
+import '../models.dart';
 import '../route_builder.dart';
 import '../route_planner.dart';
+import 'start_picker.dart';
 
 /// Pyta o ustawienia trasy. Zwraca null, gdy użytkownik zamknie okienko.
 Future<RouteOptions?> showRouteSheet(
   BuildContext context, {
   required AppState state,
+  required City city,
   required int planned,
   RouteOptions? last,
+  StartPoint? start,
 }) => showModalBottomSheet<RouteOptions>(
   context: context,
   isScrollControlled: true,
   useSafeArea: true,
   showDragHandle: true,
-  builder: (_) => RouteForm(state: state, planned: planned, last: last),
+  builder: (_) => RouteForm(state: state, city: city, planned: planned, last: last, start: start),
 );
 
 class RouteForm extends StatefulWidget {
-  const RouteForm({super.key, required this.state, required this.planned, this.last});
+  const RouteForm({
+    super.key,
+    required this.state,
+    required this.city,
+    required this.planned,
+    this.last,
+    this.start,
+  });
 
   final AppState state;
+  final City city;
 
   /// Ile nieodwiedzonych miejsc jest w planie.
   final int planned;
   final RouteOptions? last;
+
+  /// Start wskazany przytrzymaniem mapy.
+  final StartPoint? start;
 
   @override
   State<RouteForm> createState() => _RouteFormState();
@@ -40,7 +55,19 @@ class _RouteFormState extends State<RouteForm> {
   late int _count = widget.last?.wanted ?? 5;
   late int? _minutes = widget.last?.minutes;
   late FoodWish _food = widget.last?.food ?? FoodWish.onTheWay;
-  late bool _fromMe = widget.last?.fromMe ?? true;
+  late StartPoint? _start = widget.start ?? widget.last?.start;
+  late bool _fromMe = widget.start == null && (widget.last?.fromMe ?? true);
+
+  Future<void> _pickStart() async {
+    final picked = await Navigator.of(context).push<StartPoint>(
+      MaterialPageRoute(builder: (_) => StartPicker(state: widget.state, city: widget.city, initial: _start)),
+    );
+    if (!mounted || picked == null) return;
+    setState(() {
+      _start = picked;
+      _fromMe = false;
+    });
+  }
 
   int get _max => _discover ? 10 : min(10, widget.planned);
 
@@ -130,11 +157,26 @@ class _RouteFormState extends State<RouteForm> {
             showSelectedIcon: false,
             segments: [
               ButtonSegment(value: true, icon: const Icon(Icons.my_location), label: Text(s.startMe)),
-              ButtonSegment(value: false, icon: const Icon(Icons.filter_center_focus), label: Text(s.startMap)),
+              ButtonSegment(value: false, icon: const Icon(Icons.place_outlined), label: Text(s.startChosen)),
             ],
             selected: {_fromMe},
-            onSelectionChanged: (v) => setState(() => _fromMe = v.first),
+            onSelectionChanged: (v) {
+              // Bez wybranego punktu od razu otwieramy mapę do jego ustawienia.
+              if (v.first || _start != null) {
+                setState(() => _fromMe = v.first);
+              } else {
+                _pickStart();
+              }
+            },
           ),
+          if (!_fromMe)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.place),
+              title: Text(_start!.name, maxLines: 2, overflow: TextOverflow.ellipsis),
+              trailing: TextButton(onPressed: _pickStart, child: Text(s.changePoint)),
+              onTap: _pickStart,
+            ),
           const SizedBox(height: 22),
           FilledButton.icon(
             icon: const Icon(Icons.route),
@@ -147,6 +189,7 @@ class _RouteFormState extends State<RouteForm> {
                 minutes: _minutes,
                 food: _food,
                 fromMe: _fromMe,
+                start: _start,
               ),
             ),
           ),

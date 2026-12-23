@@ -107,9 +107,21 @@ class Strings {
   String get startFrom => _t('Start', 'Start');
   String get startMe => _t('Moja lokalizacja', 'My location');
   String get startMap => _t('Środek mapy', 'Map centre');
+  String get startChosen => _t('Wybrany punkt', 'Chosen point');
+  String get mapPoint => _t('Punkt na mapie', 'Point on the map');
+  String get chooseStart => _t('Skąd zaczynasz?', 'Where do you start?');
+  String get changePoint => _t('Zmień punkt', 'Change point');
+  String get searchAddress => _t('Hotel, stacja, adres lub miejsce', 'Hotel, station, address or place');
+  String get moveMap => _t('Przesuń mapę, żeby ustawić punkt.', 'Move the map to set the point.');
+  String get startHere => _t('Zacznij tutaj', 'Start here');
+  String tooFar(String city) => _t('Za daleko od miasta $city', 'Too far from $city');
+  String get searchFailed => _t(
+    'Nie udało się wyszukać adresu. Sprawdź internet albo ustaw punkt na mapie.',
+    'Address search failed. Check your connection or set the point on the map.',
+  );
   String farAway(String city) => _t(
-    'Jesteś daleko od miasta $city, więc trasa zaczyna się na środku mapy.',
-    'You’re far from $city, so the route starts at the map centre.',
+    'Jesteś daleko od miasta $city, więc trasa zaczyna się na środku mapy. Inny start ustawisz w „Zmień”.',
+    'You’re far from $city, so the route starts at the map centre. Pick another start under Change.',
   );
   String get startsAtMap => _t(
     'Nie znam Twojej lokalizacji, więc trasa zaczyna się na środku mapy.',
@@ -131,9 +143,19 @@ class Strings {
   String get routeDone => _t('Trasa ukończona!', 'Route finished!');
   String get remove => _t('Usuń z trasy', 'Remove from route');
   String get maybeClosed => _t('może być zamknięte', 'may be closed');
-  String get estimates => _t(
-    'Czasy są szacunkowe. Linia łączy miejsca w prostej, dokładną drogę pokażą Mapy Google.',
-    'Times are estimates. The line connects places directly; Google Maps shows the exact way.',
+  String get streetsReady => _t(
+    'Linia prowadzi ulicami. Cienka oznacza odcinek, który szybciej pokonasz komunikacją. Czasy zwiedzania i przejazdów są szacunkowe.',
+    'The line follows the streets. Where it is thin, transit is faster. Visit and ride times are estimates.',
+  );
+  String get streetsLoading => _t('Szukam drogi ulicami…', 'Finding the way along streets…');
+  String get streetsFailed => _t(
+    'Nie udało się pobrać drogi, więc linia łączy miejsca w prostej, a czasy są szacunkowe.',
+    'Couldn’t load the streets, so the line connects places directly and times are estimates.',
+  );
+  String get retry => _t('Spróbuj ponownie', 'Try again');
+  String get routingCredit => _t(
+    'Drogi: OSRM na serwerze FOSSGIS, dane © autorzy OpenStreetMap. Popraw mapę',
+    'Routing: OSRM on the FOSSGIS server, data © OpenStreetMap contributors. Fix the map',
   );
   String walk(String time, String distance) => _t('$time pieszo, $distance', '$time walk, $distance');
   String transit(String time, String distance) =>

@@ -188,6 +188,36 @@ class Place {
   }
 }
 
+/// Wybrany punkt startu trasy.
+class StartPoint {
+  const StartPoint({required this.lat, required this.lng, required this.name});
+
+  final double lat;
+  final double lng;
+  final String name;
+}
+
+/// Dojście ulicami między dwoma przystankami.
+class StreetLeg {
+  const StreetLeg({required this.meters, required this.minutes, required this.points});
+
+  factory StreetLeg.fromJson(Map<String, dynamic> json) => StreetLeg(
+    meters: (json['m'] as num).toDouble(),
+    minutes: (json['t'] as num).toDouble(),
+    points: [
+      for (final p in json['p'] as List) [for (final v in p as List) (v as num).toDouble()],
+    ],
+  );
+
+  final double meters;
+  final double minutes;
+
+  /// Kolejne punkty drogi jako [długość, szerokość], tak jak w GeoJSON.
+  final List<List<double>> points;
+
+  Map<String, dynamic> toJson() => {'m': meters.round(), 't': (minutes * 10).round() / 10, 'p': points};
+}
+
 /// Ułożona trasa: punkt startu i miejsca w kolejności zwiedzania.
 class TripRoute {
   const TripRoute({
@@ -196,6 +226,8 @@ class TripRoute {
     required this.lng,
     required this.fromMe,
     required this.discovered,
+    this.startName,
+    this.streets,
   });
 
   factory TripRoute.fromJson(Map<String, dynamic> json) => TripRoute(
@@ -204,27 +236,44 @@ class TripRoute {
     lng: (json['lng'] as num).toDouble(),
     fromMe: json['fromMe'] as bool,
     discovered: json['discovered'] as bool,
+    startName: json['startName'] as String?,
+    streets: json['streets'] == null
+        ? null
+        : [for (final l in json['streets'] as List) StreetLeg.fromJson(l as Map<String, dynamic>)],
   );
 
   final List<String> stops;
   final double lat;
   final double lng;
 
-  /// Start w miejscu, w którym był użytkownik (inaczej: środek mapy).
+  /// Start w miejscu, w którym był użytkownik (inaczej: w punkcie [startName]).
   final bool fromMe;
 
   /// Miejsca dobrała aplikacja (inaczej: pochodzą z planu).
   final bool discovered;
+  final String? startName;
 
-  TripRoute without(String id) => TripRoute(
+  /// Prawdziwe dojścia, po jednym na przystanek. Null, dopóki nie uda się ich pobrać.
+  final List<StreetLeg>? streets;
+
+  /// Po usunięciu przystanku dojścia trzeba pobrać od nowa.
+  TripRoute without(String id) => _copy(
     stops: [
       for (final s in stops)
         if (s != id) s,
     ],
+  );
+
+  TripRoute withStreets(List<StreetLeg> legs) => _copy(stops: stops, streets: legs);
+
+  TripRoute _copy({required List<String> stops, List<StreetLeg>? streets}) => TripRoute(
+    stops: stops,
     lat: lat,
     lng: lng,
     fromMe: fromMe,
     discovered: discovered,
+    startName: startName,
+    streets: streets,
   );
 
   Map<String, dynamic> toJson() => {
@@ -233,6 +282,8 @@ class TripRoute {
     'lng': lng,
     'fromMe': fromMe,
     'discovered': discovered,
+    if (startName != null) 'startName': startName,
+    if (streets != null) 'streets': [for (final l in streets!) l.toJson()],
   };
 }
 

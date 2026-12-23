@@ -12,13 +12,13 @@ import '../look.dart';
 import '../models.dart';
 import '../route_builder.dart';
 import '../route_planner.dart';
+import '../street_router.dart';
 import 'interests_screen.dart';
 import 'place_sheet.dart';
 import 'route_sheet.dart';
 import 'route_view.dart';
+import 'start_picker.dart';
 
-const _lightMap = 'https://tiles.openfreemap.org/styles/liberty';
-const _darkMap = 'https://tiles.openfreemap.org/styles/fiord';
 const _foundSource = 'found';
 const _planSource = 'plan';
 const _meSource = 'me';
@@ -30,9 +30,6 @@ const _stopLayer = 'route-stops';
 
 /// Wysokość panelu po otwarciu, jako część ekranu.
 const _sheetSize = 0.46;
-
-/// Dalej od centrum miasta niż tyle metrów trasa nie zaczyna się od użytkownika.
-const _cityRadius = 45000.0;
 
 enum _Tab { places, plan, route }
 
@@ -60,6 +57,10 @@ class _MapScreenState extends State<MapScreen> {
 
   /// Miejsca z poprzednich propozycji: „Inna trasa” ma pokazać coś nowego.
   final Set<String> _proposed = {};
+
+  /// Trasa, dla której ostatnio pytaliśmy o ulice, i czy się nie udało.
+  TripRoute? _asked;
+  bool _streetsFailed = false;
   bool _nearest = false;
   String _query = '';
   String? _category;
@@ -88,6 +89,7 @@ class _MapScreenState extends State<MapScreen> {
     if (!mounted) return;
     setState(() {});
     unawaited(_syncMap());
+    unawaited(_loadStreets());
   }
 
   void _update(VoidCallback change) {
@@ -249,6 +251,18 @@ class _MapScreenState extends State<MapScreen> {
       await map.addSymbolLayer(_planSource, 'plan-labels', label(1.3), enableInteraction: false);
       // Zakładka Trasa: linia, start i numery przystanków.
       await map.addSource(_routeSource, const GeojsonSourceProperties(data: empty));
+      // Odcinki szybsze komunikacją: cienka linia pod dojściami.
+      await map.addLineLayer(
+        _routeSource,
+        'route-hop',
+        LineLayerProperties(lineColor: dark ? '#FFB4AB' : '#C2263A', lineWidth: 2.5, lineOpacity: 0.75, lineJoin: 'round'),
+        filter: [
+          '==',
+          ['get', 't'],
+          'hop',
+        ],
+        enableInteraction: false,
+      );
       await map.addLineLayer(
         _routeSource,
         'route-line-edge',
@@ -409,7 +423,13 @@ class _MapScreenState extends State<MapScreen> {
         await _map!.setGeoJsonSource(
           _routeSource,
           _tab == _Tab.route && route != null && route.stops.isNotEmpty
-              ? routeGeoJson(route, _state.catalog, _trip, _state.lang)
+              ? routeGeoJson(
+                  route,
+                  RouteBuilder(_state, _trip).steps(route),
+                  _state.catalog,
+                  _trip,
+                  _state.lang,
+                )
               : const {'type': 'FeatureCollection', 'features': <Object>[]},
         );
       } while (_syncAgain && mounted);
@@ -566,12 +586,16 @@ class _MapScreenState extends State<MapScreen> {
       _searching = false;
     });
     _fit();
+    // Wejście na zakładkę ponawia nieudane pobieranie.
+    if (tab == _Tab.route) unawaited(_loadStreets(retry: true));
   }
 
-  Future<void> _askRoute() async {
+  Future<void> _askRoute([StartPoint? start]) async {
     final options = await showRouteSheet(
       context,
       state: _state,
+      city: _state.catalog.city(_trip.cityId)!,
+      start: start,
       planned: RouteBuilder(_state, _trip).unvisitedPlan().length,
       last: _options,
     );
@@ -600,10 +624,13 @@ class _MapScreenState extends State<MapScreen> {
     try {
       String? note;
       LatLng? start;
-      if (options.fromMe) {
+      final chosen = options.start;
+      if (!options.fromMe && chosen != null) {
+        start = LatLng(chosen.lat, chosen.lng);
+      } else {
         if (_me != null || await _locate(quiet: true)) {
           final me = _me!;
-          if (fromCity(me.latitude, me.longitude) <= _cityRadius) {
+          if (fromCity(me.latitude, me.longitude) <= cityRadius) {
             start = LatLng(me.latitude, me.longitude);
           } else {
             note = s.farAway(city.name(_state.lang));
@@ -613,12 +640,14 @@ class _MapScreenState extends State<MapScreen> {
         }
       }
       if (!mounted) return;
-      final here = start != null;
+      final here = options.fromMe && start != null;
+      var from = options.fromMe ? null : chosen;
       if (start == null) {
         final centre = _mapCentre();
-        start = centre != null && fromCity(centre.latitude, centre.longitude) <= _cityRadius
+        start = centre != null && fromCity(centre.latitude, centre.longitude) <= cityRadius
             ? centre
             : LatLng(city.lat, city.lng);
+        from = StartPoint(lat: start.latitude, lng: start.longitude, name: s.startMap);
       }
       final route = await RouteBuilder(_state, _trip).build(
         RouteOptions(
@@ -627,6 +656,7 @@ class _MapScreenState extends State<MapScreen> {
           minutes: options.minutes,
           food: options.food,
           fromMe: here,
+          start: from,
         ),
         lat: start.latitude,
         lng: start.longitude,
@@ -658,6 +688,34 @@ class _MapScreenState extends State<MapScreen> {
     }
   }
 
+  /// Pobiera drogę ulicami dla bieżącej trasy, jeśli jeszcze jej nie ma.
+  Future<void> _loadStreets({bool retry = false}) async {
+    final route = _trip.route;
+    if (_tab != _Tab.route || route == null || route.stops.isEmpty || route.streets != null) return;
+    if (identical(route, _asked) && !(retry && _streetsFailed)) return;
+    _asked = route;
+    if (_streetsFailed) setState(() => _streetsFailed = false);
+    try {
+      final legs = await const StreetRouter().legs([
+        (route.lat, route.lng),
+        for (final id in route.stops)
+          if (_state.catalog.place(id) case final Place p) (p.lat, p.lng),
+      ]);
+      // W międzyczasie trasa mogła się zmienić: wtedy ten wynik jest już niepotrzebny.
+      if (mounted && identical(_trip.route, route)) _state.setRoute(_trip, route.withStreets(legs));
+    } on Object catch (e) {
+      debugPrint('Ulice: $e');
+      if (mounted && identical(_trip.route, route)) setState(() => _streetsFailed = true);
+    }
+  }
+
+  /// Przytrzymanie mapy: trasa z tego punktu.
+  void _onMapLongClick(Point<double> _, LatLng at) {
+    final city = _state.catalog.city(_trip.cityId)!;
+    if (_routing || distanceMeters(at.latitude, at.longitude, city.lat, city.lng) > cityRadius) return;
+    unawaited(_askRoute(StartPoint(lat: at.latitude, lng: at.longitude, name: _state.s.mapPoint)));
+  }
+
   Future<void> _openMaps(Map<String, String> query) async {
     final messenger = ScaffoldMessenger.of(context);
     var ok = false;
@@ -674,8 +732,11 @@ class _MapScreenState extends State<MapScreen> {
 
   void _navigate(RouteStep step) {
     final city = _state.catalog.city(_trip.cityId)!;
+    final route = _trip.route!;
     unawaited(
       _openMaps({
+        // Z wybranego punktu startujemy tylko do pierwszego miejsca, potem z bieżącej lokalizacji.
+        if (!route.fromMe && step.place.id == route.stops.first) 'origin': '${route.lat},${route.lng}',
         'destination': mapsTarget(step.place, city),
         'travelmode': step.leg.walking ? 'walking' : 'transit',
       }),
@@ -689,7 +750,7 @@ class _MapScreenState extends State<MapScreen> {
     final shown = steps.take(10).toList();
     unawaited(
       _openMaps({
-        if (!route.fromMe) 'origin': '${route.lat},${route.lng}',
+        if (!route.fromMe && shown.first.place.id == route.stops.first) 'origin': '${route.lat},${route.lng}',
         'waypoints': shown.take(shown.length - 1).map((e) => mapsTarget(e.place, city)).join('|'),
         'destination': mapsTarget(shown.last.place, city),
         if (shown.every((e) => e.leg.walking)) 'travelmode': 'walking',
@@ -738,7 +799,7 @@ class _MapScreenState extends State<MapScreen> {
               Positioned.fill(
                 child: MapLibreMap(
                   key: ValueKey(dark),
-                  styleString: dark ? _darkMap : _lightMap,
+                  styleString: mapStyle(dark),
                   initialCameraPosition: CameraPosition(target: LatLng(city.lat - 0.03, city.lng), zoom: 11),
                   onMapCreated: (controller) {
                     _styleReady = false;
@@ -746,6 +807,7 @@ class _MapScreenState extends State<MapScreen> {
                   },
                   onStyleLoadedCallback: _onStyleLoaded,
                   onMapClick: _onMapClick,
+                  onMapLongClick: _onMapLongClick,
                   featureTapsTriggersMapClick: true,
                   tiltGesturesEnabled: false,
                   trackCameraPosition: true,
@@ -898,7 +960,7 @@ class _MapScreenState extends State<MapScreen> {
                           child: ActionChip(
                             avatar: const Icon(Icons.route, size: 18),
                             label: Text(s.planRoute),
-                            onPressed: _askRoute,
+                            onPressed: () => _askRoute(),
                           ),
                         ),
                       FilterChip(
@@ -932,8 +994,18 @@ class _MapScreenState extends State<MapScreen> {
                 state: _state,
                 trip: _trip,
                 busy: _routing,
-                onPlan: _askRoute,
-                onAnother: _options == null ? _askRoute : () => _makeRoute(_options!, another: true),
+                streets: _trip.route?.streets != null
+                    ? StreetStatus.ready
+                    : _streetsFailed
+                    ? StreetStatus.failed
+                    : StreetStatus.loading,
+                onRetryStreets: () => _loadStreets(retry: true),
+                onCredit: () => launchUrl(
+                  Uri.parse('https://www.openstreetmap.org/fixthemap'),
+                  mode: LaunchMode.externalApplication,
+                ),
+                onPlan: () => _askRoute(),
+                onAnother: _options == null ? () => _askRoute() : () => _makeRoute(_options!, another: true),
                 onOpen: _openFromList,
                 onNavigate: _navigate,
                 onWholeRoute: _wholeRoute,

@@ -5,6 +5,9 @@ import '../look.dart';
 import '../models.dart';
 import '../route_builder.dart';
 
+/// Co wiadomo o drodze ulicami.
+enum StreetStatus { loading, ready, failed }
+
 /// Zakładka „Trasa”: podsumowanie i przystanki po kolei.
 class RouteView extends StatelessWidget {
   const RouteView({
@@ -12,6 +15,9 @@ class RouteView extends StatelessWidget {
     required this.state,
     required this.trip,
     required this.busy,
+    required this.streets,
+    required this.onRetryStreets,
+    required this.onCredit,
     required this.onPlan,
     required this.onAnother,
     required this.onOpen,
@@ -22,6 +28,9 @@ class RouteView extends StatelessWidget {
   final AppState state;
   final Trip trip;
   final bool busy;
+  final StreetStatus streets;
+  final VoidCallback onRetryStreets;
+  final VoidCallback onCredit;
   final VoidCallback onPlan;
   final VoidCallback? onAnother;
   final ValueChanged<Place> onOpen;
@@ -73,7 +82,7 @@ class RouteView extends StatelessWidget {
                 '${s.places(steps.length)} · ${s.visit((minutes / 5).round() * 5)} · ${s.distance(meters)}',
                 style: text.titleMedium?.copyWith(fontWeight: FontWeight.w800),
               ),
-              Text('${s.startFrom}: ${route.fromMe ? s.startMe : s.startMap}', style: text.bodySmall),
+              Text('${s.startFrom}: ${route.fromMe ? s.startMe : route.startName ?? s.startChosen}', style: text.bodySmall),
               const SizedBox(height: 10),
               if (left.isEmpty)
                 Text(s.routeDone, style: text.titleMedium)
@@ -120,7 +129,27 @@ class RouteView extends StatelessWidget {
                   label: Text(s.wholeRoute),
                 ),
               const SizedBox(height: 10),
-              Text(s.estimates, style: text.bodySmall),
+              Text(switch (streets) {
+                StreetStatus.loading => s.streetsLoading,
+                StreetStatus.ready => s.streetsReady,
+                StreetStatus.failed => s.streetsFailed,
+              }, style: text.bodySmall),
+              if (streets == StreetStatus.failed)
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: TextButton(onPressed: onRetryStreets, child: Text(s.retry)),
+                ),
+              if (streets == StreetStatus.ready)
+                InkWell(
+                  onTap: onCredit,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Text(
+                      s.routingCredit,
+                      style: text.bodySmall?.copyWith(decoration: TextDecoration.underline),
+                    ),
+                  ),
+                ),
             ],
           ),
         ),

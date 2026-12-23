@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tropy/app_state.dart';
 import 'package:tropy/catalog.dart';
 import 'package:tropy/screens/home_screen.dart';
+import 'package:tropy/models.dart';
 import 'package:tropy/route_planner.dart';
 import 'package:tropy/screens/place_sheet.dart';
 import 'package:tropy/screens/route_sheet.dart';
@@ -60,7 +61,13 @@ void main() {
       MaterialApp(
         home: Builder(
           builder: (context) => TextButton(
-            onPressed: () async => result = await showRouteSheet(context, state: state, planned: 0),
+            onPressed: () async => result = await showRouteSheet(
+              context,
+              state: state,
+              city: state.catalog.cities.first,
+              planned: 0,
+              start: const StartPoint(lat: 35.68, lng: 139.76, name: 'Mój hotel'),
+            ),
             child: const Text('start'),
           ),
         ),
@@ -81,6 +88,7 @@ void main() {
     expect(result!.count, 5);
     expect(result!.minutes, 240);
     expect(result!.food, FoodWish.first);
-    expect(result!.fromMe, isTrue);
+    expect(result!.fromMe, isFalse);
+    expect(result!.start!.name, 'Mój hotel');
   });
 }
