@@ -4,7 +4,9 @@ import 'package:url_launcher/url_launcher.dart';
 import '../app_state.dart';
 import '../look.dart';
 import '../models.dart';
+import '../photo.dart';
 import '../route_builder.dart';
+import 'place_thumb.dart';
 import 'reviews.dart';
 
 Future<void> showPlaceSheet(
@@ -61,11 +63,17 @@ class PlaceDetails extends StatelessWidget {
     final web = place.web;
     final wiki = place.wiki(lang);
     final phone = place.phone;
+    final rating = state.rating(place.id);
+    final scheme = Theme.of(context).colorScheme;
     return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(20, 0, 20, 24 + MediaQuery.paddingOf(context).bottom),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (place.photo case final photo?) ...[
+            _photo(context, photo, category),
+            const SizedBox(height: 16),
+          ],
           Row(
             children: [
               Icon(categoryIcon(category.id), color: accent(category.color, Theme.of(context).brightness), size: 20),
@@ -76,25 +84,41 @@ class PlaceDetails extends StatelessWidget {
                     for (final id in place.subs) state.catalog.subs[id]!.name(lang),
                     if (distance != null) s.distance(distance!),
                   ].join(' · '),
+                  style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
                 ),
               ),
             ],
           ),
           const SizedBox(height: 8),
-          Text(name, style: text.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
-          if (place.local case final String local when local != name) Text(local, style: text.bodyMedium),
+          Text(name, style: text.headlineSmall),
+          if (place.local case final String local when local != name)
+            Text(local, style: text.bodyMedium?.copyWith(color: scheme.onSurfaceVariant)),
+          if (rating != null) ...[
+            const SizedBox(height: 8),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: RatingLabel(s.decimal(rating.average), rating.count),
+            ),
+          ],
           if (place.desc(lang) case final String desc) ...[
             const SizedBox(height: 12),
             Text(desc, style: text.bodyLarge),
           ],
           if (place.tip(lang) case final String tip) ...[
             const SizedBox(height: 12),
-            Card(
-              margin: EdgeInsets.zero,
-              child: ListTile(
-                leading: const Icon(Icons.lightbulb_outline),
-                title: Text(s.tip),
-                subtitle: Text(tip),
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: scheme.surfaceContainerLow,
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(Icons.lightbulb_outline, color: gold, size: 22),
+                  const SizedBox(width: 12),
+                  Expanded(child: Text(tip, style: text.bodyMedium)),
+                ],
               ),
             ),
           ],
@@ -127,7 +151,7 @@ class PlaceDetails extends StatelessWidget {
           const SizedBox(height: 8),
           if (place.address case final String address) _row(Icons.place_outlined, address),
           if (place.hours case final String hours)
-            _row(Icons.schedule, hours.replaceAll(';', '\n').replaceAll('\n ', '\n'), note: s.checkHours),
+            _row(Icons.schedule, s.hours(hours), note: s.checkHours),
           if (phone != null)
             _row(Icons.phone_outlined, phone, onTap: () => _launch(context, Uri(scheme: 'tel', path: phone))),
           if (web != null) _row(Icons.public, s.website, note: Uri.tryParse(web)?.host, onTap: () => _open(context, web)),
@@ -144,6 +168,52 @@ class PlaceDetails extends StatelessWidget {
               ),
             ),
         ],
+      ),
+    );
+  }
+
+  Widget _photo(BuildContext context, PhotoInfo photo, PlaceCategory category) {
+    final brightness = Theme.of(context).brightness;
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(20),
+      child: SizedBox(
+        height: 220,
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            Photo(
+              PhotoImage(photo.path),
+              fallback: ColoredBox(
+                color: tint(category.color, brightness),
+                child: Icon(categoryIcon(category.id), size: 56, color: accent(category.color, brightness)),
+              ),
+            ),
+            Positioned(
+              right: 8,
+              bottom: 8,
+              left: 8,
+              child: Align(
+                alignment: Alignment.bottomRight,
+                child: GestureDetector(
+                  onTap: () => _launch(context, photo.page),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: const Color(0x99000000),
+                      borderRadius: BorderRadius.circular(9),
+                    ),
+                    child: Text(
+                      state.s.photoBy(photo.by, photo.license),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(color: Colors.white, fontSize: 11),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

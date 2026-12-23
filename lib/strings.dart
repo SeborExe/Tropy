@@ -14,6 +14,15 @@ class Strings {
     'Pick a city and what you love. We show you the places, you turn them into a plan.',
   );
   String get myTrips => _t('Moje podróże', 'My trips');
+  String get searchCity => _t('Szukaj miasta lub kraju', 'Search city or country');
+  String get noCity => _t('Tego miasta jeszcze nie mamy.', 'We don’t have that city yet.');
+  String get noPlanYet => _t('Plan jest jeszcze pusty', 'No plan yet');
+  String get more => _t('Więcej', 'More');
+  String get language => _t('Język', 'Language');
+  String get sources => _t('Źródła i licencje', 'Sources and licences');
+  String get coverPhotos => _t('Okładki miast', 'City covers');
+  String get licenses => _t('Licencje oprogramowania', 'Software licences');
+  String photoBy(String by, String license) => _t('Fot. $by, $license', 'Photo: $by, $license');
   String get interests => _t('Co Cię interesuje?', 'What are you into?');
   String get pickSome => _t('Zaznacz coś, co lubisz', 'Pick something you like');
   String showOnMap(int n) => _t('Pokaż na mapie: ${places(n)}', 'Show on map: ${places(n)}');
@@ -33,13 +42,32 @@ class Strings {
   String get beenHere => _t('Byłem tutaj', 'I’ve been here');
   String get visited => _t('Odwiedzone', 'Visited');
   String get navigate => _t('Nawiguj', 'Directions');
-  String get tip => _t('Wskazówka', 'Tip');
   String get website => _t('Strona internetowa', 'Website');
   String get ourPick => _t('Polecane', 'Our pick');
   String get unverified => _t(
     'Położenie tego miejsca jest przybliżone.',
     'The location of this place is approximate.',
   );
+  static const _days = {
+    'Mo': 'Pn', 'Tu': 'Wt', 'We': 'Śr', 'Th': 'Czw', 'Fr': 'Pt', 'Sa': 'Sob', 'Su': 'Nd', //
+    'Jan': 'sty', 'Feb': 'lut', 'Mar': 'mar', 'Apr': 'kwi', 'May': 'maj', 'Jun': 'cze', //
+    'Jul': 'lip', 'Aug': 'sie', 'Sep': 'wrz', 'Oct': 'paź', 'Nov': 'lis', 'Dec': 'gru', //
+    'PH': 'święta', 'off': 'zamknięte', 'closed': 'zamknięte',
+    'sunrise': 'wschód słońca', 'sunset': 'zachód słońca',
+  };
+  static final _dayWord = RegExp(r'\b(' + _days.keys.join('|') + r')\b');
+
+  /// Zapis godzin z OpenStreetMap w czytelnej postaci, każda reguła w osobnym wierszu.
+  String hours(String raw) {
+    if (raw.trim() == '24/7') return _t('Całą dobę', 'Open 24 hours');
+    final lines = raw.split(RegExp(r'\s*(?:;|\|\|)\s*')).where((line) => line.isNotEmpty).join('\n');
+    final spaced = lines.replaceAllMapped(RegExp(r',(?=\S)'), (_) => ', ').replaceAll('-', '–');
+    return spaced.replaceAllMapped(
+      _dayWord,
+      (m) => lang == 'pl' ? _days[m[1]]! : (const {'PH': 'holidays', 'off': 'closed'}[m[1]] ?? m[1]!),
+    );
+  }
+
   String get checkHours => _t(
     'Godziny pochodzą z OpenStreetMap i mogą być nieaktualne.',
     'Opening hours come from OpenStreetMap and may be out of date.',
@@ -62,8 +90,8 @@ class Strings {
   String get cannotOpen => _t('Nie udało się otworzyć linku.', 'Couldn’t open the link.');
   String get dataFailed => _t('Nie udało się wczytać danych aplikacji.', 'Couldn’t load the app data.');
   String get credits => _t(
-    'Mapa: OpenFreeMap © OpenMapTiles. Dane: © autorzy OpenStreetMap (ODbL). Krótkie opisy: Wikidane (CC0).',
-    'Map: OpenFreeMap © OpenMapTiles. Data: © OpenStreetMap contributors (ODbL). Short descriptions: Wikidata (CC0).',
+    'Mapa: OpenFreeMap © OpenMapTiles. Dane: © autorzy OpenStreetMap (ODbL). Krótkie opisy: Wikidane (CC0). Zdjęcia: Wikimedia Commons, autor jest podpisany przy każdym zdjęciu.',
+    'Map: OpenFreeMap © OpenMapTiles. Data: © OpenStreetMap contributors (ODbL). Short descriptions: Wikidata (CC0). Photos: Wikimedia Commons, credited on each photo.',
   );
 
   // Profil

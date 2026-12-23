@@ -40,6 +40,8 @@ flutter run --dart-define-from-file=supabase/public.json
 | `tools/build_taxonomy.py` | Kategorie, podkategorie, reguły OSM i miasta. Tu dodajesz nowe |
 | `assets/data/curated.json` | Miejsca polecane ręcznie, z opisem i wskazówką |
 | `assets/data/osm/` | Miejsca z OpenStreetMap. Nie edytuj, import je nadpisuje |
+| `tools/photos.py` | Zdjęcia miejsc z Wikimedia Commons, podpisy i popularność |
+| `tools/heroes.json` | Okładki miast: nazwy plików na Commons |
 | `tools/import_osm.py` | Import z OpenStreetMap i sprawdzanie ręcznych współrzędnych |
 | `lib/screens/` | Ekrany aplikacji |
 | `lib/app_state.dart` | Podróże, profil zainteresowań i ich zapis w telefonie |
@@ -56,7 +58,8 @@ flutter run --dart-define-from-file=supabase/public.json
 1. Dopisz wiersz do `CITIES` w `tools/build_taxonomy.py`: nazwa, środek i prostokąt (południe, zachód, północ, wschód).
 2. `python3 tools/build_taxonomy.py`
 3. `echo "[]" > assets/data/osm/ID_MIASTA.json`
-4. Wyślij zmiany i uruchom **Pobierz miejsca** z pustym polem: pobiorą się tylko miasta bez danych.
+4. Wpisz okładkę w `tools/heroes.json`: nazwa pliku z Wikimedia Commons, najlepiej poziomego.
+5. Wyślij zmiany i uruchom **Pobierz miejsca** z pustym polem: pobiorą się tylko miasta bez danych.
 
 Miejsca odświeżysz tym samym zadaniem, wpisując id miast, np. `tokyo kyoto`. Rób to najwyżej co kilka tygodni: publiczny serwer Overpass nie jest przeznaczony do częstych, dużych pobrań.
 
@@ -98,6 +101,12 @@ Opinia zgłoszona przez 3 różne osoby znika sama. Zgłoszenia przejrzysz w Sup
 Każda podkategoria ma w mieście do 150 miejsc. Wygrywają te najlepiej opisane w OSM (strona, godziny, wpis w Wikidanych). **To nie jest ranking jakości**, tylko kompletności danych.
 
 `tools/report.md` pokazuje, które ręczne miejsca przesunięto, a które trzeba sprawdzić samemu. Miejsca bez potwierdzonego położenia mają w aplikacji dopisek, że jest ono przybliżone.
+
+## Zdjęcia
+
+W danych jest tylko adres miniatury, autor i licencja. Same zdjęcia aplikacja pobiera z Wikimedia Commons i trzyma w pamięci podręcznej telefonu (do 80 MB). Autor jest podpisany na zdjęciu w szczegółach miejsca, a autorzy okładek w **Profil → Źródła i licencje**. Nie usuwaj tych podpisów: wymagają ich licencje.
+
+Zdjęcie, które nie pasuje do ręcznego miejsca, wyłączysz, dopisując jego id do `SKIP` w `tools/photos.py`.
 
 ## Przed publikacją w Google Play
 

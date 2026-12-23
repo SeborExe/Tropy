@@ -37,6 +37,15 @@ jobs:
           if [ ${#wanted[@]} -eq 0 ]; then wanted=(--if-empty); fi
           python3 -u tools/import_osm.py "${wanted[@]}"
 
+      - name: Zdjęcia z Wikimedia Commons
+        continue-on-error: true
+        timeout-minutes: 60
+        env:
+          CITIES: ${{ inputs.cities }}
+        run: |
+          read -ra wanted <<< "$CITIES"
+          python3 -u tools/photos.py "${wanted[@]}"
+
       - name: Raport
         run: if [ -f tools/report.md ]; then cat tools/report.md >> "$GITHUB_STEP_SUMMARY"; fi
 
@@ -46,7 +55,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add assets/data
+          git add assets/data assets/photos
           if [ -f tools/report.md ]; then git add tools/report.md; fi
           if git diff --cached --quiet; then echo "Brak nowych danych"; exit 0; fi
           git commit -m "Miejsca z OpenStreetMap"

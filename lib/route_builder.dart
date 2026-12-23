@@ -68,7 +68,9 @@ class RouteBuilder {
   /// Jak bardzo miejsce jest warte odwiedzenia, bez liczenia drogi.
   double _value(Place p, Map<String, int> affinity, Random random) {
     var v = 1.0;
-    v += p.curated ? 4 : min(p.score, 12) / 3;
+    v += p.curated ? 3.5 : min(p.score, 12) / 6;
+    // Rozpoznawalność: o znanych miejscach pisze Wikipedia w wielu językach.
+    v += min(log(1 + p.fame) / ln2, 7) * 0.6;
     if (p.subs.any(state.interests.contains)) v += 1;
     // Oceny innych: od -2 za słabe do +5 za świetne i wielokrotnie ocenione.
     final rating = state.rating(p.id);

@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app_state.dart';
+import '../look.dart';
 import '../models.dart';
+import '../photo.dart';
 import 'interest_picker.dart';
 import 'map_screen.dart';
 
@@ -34,6 +36,56 @@ class _InterestsScreenState extends State<InterestsScreen> {
     }
   }
 
+  Widget _banner(BuildContext context) {
+    final lang = widget.state.lang;
+    final city = widget.state.catalog.city(widget.trip.cityId)!;
+    final cover = widget.state.catalog.covers[city.id];
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(22),
+        child: SizedBox(
+          height: 180,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              CityPhoto(city.id, color: hexColor(city.color)),
+              const PhotoShade(strong: true),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(18, 18, 18, 14),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      city.name(lang),
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 28,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.6,
+                      ),
+                    ),
+                    Text(city.tag(lang), style: const TextStyle(color: Colors.white, fontSize: 15)),
+                    if (cover != null) ...[
+                      const SizedBox(height: 6),
+                      Text(
+                        widget.state.s.photoBy(cover.by, cover.license),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(color: Color(0xCCFFFFFF), fontSize: 11),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = widget.state.s;
@@ -46,6 +98,7 @@ class _InterestsScreenState extends State<InterestsScreen> {
         state: widget.state,
         selected: _selected,
         counts: _counts,
+        header: widget.isNew ? _banner(context) : null,
         onChanged: (value) => setState(() => _selected = value),
       ),
       bottomNavigationBar: SafeArea(

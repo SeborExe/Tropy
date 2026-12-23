@@ -26,7 +26,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "assets" / "data"
-OVERPASS = os.environ.get("OVERPASS_URL", "https://overpass-api.de/api/interpreter")
+# Publiczne serwery Overpass. Gdy jeden jest przeciazony, probujemy nastepnego.
+OVERPASS = os.environ.get("OVERPASS_URL", "https://overpass-api.de/api/interpreter https://overpass.private.coffee/api/interpreter").split()
 WIKIDATA = "https://www.wikidata.org/w/api.php"
 REPO = os.environ.get("GITHUB_REPOSITORY")
 AGENT = "TropyImporter/1.0" + (f" (+https://github.com/{REPO})" if REPO else " (local run)")
@@ -82,9 +83,10 @@ def query(rules_need, bbox):
 
 # ---------- siec ----------
 def request(url, data=None):
+    urls = [url] if isinstance(url, str) else url
     body = urllib.parse.urlencode(data).encode() if data else None
-    req = urllib.request.Request(url, data=body, headers={"User-Agent": AGENT, "Accept": "application/json"})
     for attempt in range(16):
+        req = urllib.request.Request(urls[attempt % len(urls)], data=body, headers={"User-Agent": AGENT, "Accept": "application/json"})
         try:
             with urllib.request.urlopen(req, timeout=300) as r:
                 out = json.loads(r.read().decode("utf-8"))
@@ -100,8 +102,8 @@ def request(url, data=None):
             if attempt == 15:
                 raise
             err = e
-        wait = min(30 * (attempt + 1), 120)
-        print(f"  {err}; ponawiam za {wait} s", flush=True)
+        wait = 5 if (attempt + 1) % len(urls) else min(20 * (attempt + 1), 120)
+        print(f"  {time.strftime('%H:%M:%S')} {urls[attempt % len(urls)].split('/')[2]}: {err}; ponawiam za {wait} s", flush=True)
         time.sleep(wait)
 
 
@@ -131,7 +133,10 @@ def https(url):
 def address(t):
     if t.get("addr:full"):
         return t["addr:full"]
-    street = " ".join(x for x in (t.get("addr:housenumber"), t.get("addr:street")) if x)
+    pair = (t.get("addr:housenumber"), t.get("addr:street"))
+    if re.fullmatch(r"\d\d-\d{3}", t.get("addr:postcode", "")) or t.get("addr:country") == "PL":
+        pair = pair[::-1]   # po polsku numer jest za ulica
+    street = " ".join(x for x in pair if x)
     parts = [street or None, t.get("addr:neighbourhood") or t.get("addr:quarter"), t.get("addr:suburb"), t.get("addr:city")]
     return ", ".join(p for p in parts if p) or None
 
@@ -143,7 +148,7 @@ def to_place(el, subs):
     if not main or "lat" not in pos:
         return None
     latin = all(ord(c) < 0x250 or not c.isalpha() for c in main)
-    shown = main if latin else (t.get("name:en") or t.get("int_name") or t.get("name:ja-Latn") or t.get("name:ko-Latn") or main)
+    shown = main if latin else (t.get("name:en") or t.get("int_name") or t.get("name:ja-Latn") or t.get("name:ko-Latn") or t.get("name:zh-Latn-pinyin") or t.get("name:zh_pinyin") or main)
     p = {
         "id": el["type"][0] + str(el["id"]), "name": shown.strip(), "local": main if main != shown else None,
         "namePl": t.get("name:pl") if t.get("name:pl") != shown else None,
@@ -191,6 +196,14 @@ def collect(elements, taxonomy):
     return kept
 
 
+def borrow(c, twins):
+    """Adres, godziny i linki z OSM uzupelniaja reczny opis miejsca."""
+    for p in twins:
+        for k in ("address", "hours", "web", "phone", "wikidata"):
+            if p.get(k) and not c.get(k):
+                c[k] = p[k]
+
+
 def check_curated(city, curated, elements):
     """Szuka recznych miejsc w OSM po nazwie i poprawia ich wspolrzedne."""
     index = {}
@@ -198,19 +211,21 @@ def check_curated(city, curated, elements):
         t = el.get("tags", {})
         pos = el if "lat" in el else el.get("center", {})
         if "lat" in pos:
-            for k in ("name", "name:en", "name:ja", "name:ko", "name:fr", "official_name", "alt_name"):
+            for k in ("name", "name:en", "name:ja", "name:ko", "name:zh", "name:pl", "name:fr", "official_name", "alt_name"):
                 if t.get(k):
-                    index.setdefault(norm(t[k]), []).append((pos["lat"], pos["lon"]))
+                    index.setdefault(norm(t[k]), []).append((pos["lat"], pos["lon"], el))
     rows = []
     for c in [c for c in curated if c["city"] == city]:
-        hits = {h for n in (c["name"], c.get("local")) if n for h in index.get(norm(n), [])}
+        hits = [h for n in (c["name"], c.get("local")) if n for h in index.get(norm(n), [])]
         if not hits:
             rows.append((c["name"], "brak w OSM pod tą nazwą, sprawdź ręcznie"))
             continue
-        lat, lng = min(hits, key=lambda h: dist(c["lat"], c["lng"], *h))
+        lat, lng, _ = min(hits, key=lambda h: dist(c["lat"], c["lng"], h[0], h[1]))
         d = dist(c["lat"], c["lng"], lat, lng)
         if d <= SNAP_M:
             c.update(lat=round(lat, 6), lng=round(lng, 6), verified=True)
+            near = [h[2] for h in hits if dist(lat, lng, h[0], h[1]) < 400]
+            borrow(c, sorted((to_place(e, []) or {} for e in near), key=lambda p: -p.get("score", 0)))
             if d > 50:
                 rows.append((c["name"], f"przesunięto o {d:.0f} m"))
         else:
@@ -219,12 +234,24 @@ def check_curated(city, curated, elements):
 
 
 def curated_query(curated, bbox):
-    box = ",".join(str(x) for x in bbox)
+    # Wycieczki za miasto, np. Wielki Mur, leza poza prostokatem miasta.
+    lats, lngs = [c["lat"] for c in curated], [c["lng"] for c in curated]
+    bbox = (min(bbox[0], *lats) - 0.01, min(bbox[1], *lngs) - 0.01, max(bbox[2], *lats) + 0.01, max(bbox[3], *lngs) + 0.01)
+    box = ",".join(f"{x:.4f}" for x in bbox)
     lines = set()
     for c in curated:
         for k, v in (("name", c.get("local") or c["name"]), ("name:en", c["name"])):
             lines.add(f'nwr["{k}"={json.dumps(v, ensure_ascii=False)}]({box});')
     return "[out:json][timeout:240];\n(\n" + "\n".join(sorted(lines)) + "\n);\nout center tags;"
+
+
+def keep_known(places, target, existing):
+    """Miejsca z poprzedniego importu zostaja, dopoki sa w OSM: ktos moze je miec w planie."""
+    if not target.exists():
+        return places
+    new = {p["id"] for p in places}
+    old = json.loads(target.read_text(encoding="utf-8"))
+    return places + [p for p in old if p["id"] in existing and p["id"] not in new]
 
 
 def drop_curated_twins(places, curated):
@@ -236,7 +263,7 @@ def drop_curated_twins(places, curated):
     return [p for p in places if not twin(p)]
 
 
-def add_wikidata(places):
+def add_wikidata(places, own=()):
     """Dodaje krotkie opisy PL/EN i linki do Wikipedii."""
     ids = sorted({p["wikidata"] for p in places if re.fullmatch(r"Q\d+", p.get("wikidata", ""))})
     info = {}
@@ -251,13 +278,13 @@ def add_wikidata(places):
         info.update(res.get("entities", {}))
         time.sleep(1)
     for p in places:
-        e = info.get(p.pop("wikidata", None))
+        e = info.get(p.get("wikidata"))
         if not e:
             continue
         for lang, site in (("Pl", "plwiki"), ("En", "enwiki")):
             text = e.get("descriptions", {}).get(lang.lower(), {}).get("value")
             url = e.get("sitelinks", {}).get(site, {}).get("url")
-            if text:
+            if text and not any(p is c for c in own):   # wlasnych opisow nie nadpisujemy
                 p["desc" + lang] = text[:1].upper() + text[1:]
             if url:
                 p["wiki" + lang] = url
@@ -295,8 +322,9 @@ def main(argv):
             mine = [c for c in curated if c["city"] == cid]
             named = request(OVERPASS, {"data": curated_query(mine, city["bbox"])})["elements"] if mine else []
             rows = check_curated(cid, curated, list(elements.values()) + named)
-            places = drop_curated_twins(collect(elements.values(), taxonomy), mine)
-            add_wikidata(places)
+            places = keep_known(collect(elements.values(), taxonomy), target, {t[0] + str(i) for t, i in elements})
+            places = drop_curated_twins(places, mine)
+            add_wikidata(places + mine, own=mine)
             if not places:
                 raise RuntimeError("zero miejsc")
         except Exception as e:   # jedno miasto nie moze zablokowac reszty, stare dane zostaja
@@ -306,10 +334,14 @@ def main(argv):
         dump(target, places)
         dump(DATA / "curated.json", curated)
         print(f"  zapisano {len(places)} miejsc", flush=True)
-        report += [f"## {city['pl']}: {len(places)} miejsc z OSM", ""] + [f"- **{n}**: {m}" for n, m in rows] + [""]
+        report.append((city["pl"], "\n".join([f"## {city['pl']}: {len(places)} miejsc z OSM", ""] + [f"- **{n}**: {m}" for n, m in rows] + [""])))
         time.sleep(PAUSE)
     if report:
-        (ROOT / "tools" / "report.md").write_text("# Raport z importu\n\n" + "\n".join(report), encoding="utf-8")
+        path = ROOT / "tools" / "report.md"
+        old = re.split(r"(?m)^(?=## )", path.read_text(encoding="utf-8"))[1:] if path.exists() else []
+        fresh = tuple(f"## {name}:" for name, _ in report)
+        keep = [x.rstrip() + "\n" for x in old if not x.startswith(fresh)]
+        path.write_text("# Raport z importu\n\n" + "\n".join(keep + [x for _, x in report]), encoding="utf-8")
     if failed:
         sys.exit("Nie udało się pobrać: " + ", ".join(failed))
 

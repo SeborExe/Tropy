@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app_state.dart';
+import 'about_screen.dart';
 import 'account.dart';
 import 'interest_picker.dart';
 
@@ -25,7 +26,40 @@ class ProfileScreen extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               if (state.cloud.enabled) AccountCard(state: state),
-              Text(state.s.profileIntro),
+              Card(
+                child: Column(
+                  children: [
+                    ListTile(
+                      leading: const Icon(Icons.translate),
+                      title: Text(state.s.language),
+                      trailing: SegmentedButton<String>(
+                        showSelectedIcon: false,
+                        segments: const [
+                          ButtonSegment(value: 'pl', label: Text('PL')),
+                          ButtonSegment(value: 'en', label: Text('EN')),
+                        ],
+                        selected: {state.lang},
+                        onSelectionChanged: (_) => state.toggleLang(),
+                      ),
+                    ),
+                    ListTile(
+                      leading: const Icon(Icons.info_outline),
+                      title: Text(state.s.sources),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute<void>(builder: (_) => AboutScreen(state: state)),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 28),
+              Text(state.s.editInterests, style: Theme.of(context).textTheme.titleLarge),
+              const SizedBox(height: 4),
+              Text(
+                state.s.profileIntro,
+                style: TextStyle(color: Theme.of(context).colorScheme.onSurfaceVariant),
+              ),
             ],
           ),
         ),

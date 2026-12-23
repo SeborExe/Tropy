@@ -22,7 +22,7 @@ class InterestPicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ListView(
-    padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
+    padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
     children: [
       ?header,
       for (final category in state.catalog.categories)
@@ -34,22 +34,31 @@ class InterestPicker extends StatelessWidget {
     final s = state.s;
     final lang = state.lang;
     final color = hexColor(category.color);
+    final theme = Theme.of(context);
     final subs = category.subs.where(_shown).toList();
     final ids = {for (final sub in subs) sub.id};
     final all = selected.containsAll(ids);
     return Padding(
-      padding: const EdgeInsets.only(top: 20),
+      padding: const EdgeInsets.only(top: 26),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Icon(categoryIcon(category.id), color: accent(category.color, Theme.of(context).brightness)),
-              const SizedBox(width: 10),
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: tint(category.color, theme.brightness),
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                child: Icon(categoryIcon(category.id), size: 20, color: accent(category.color, theme.brightness)),
+              ),
+              const SizedBox(width: 12),
               Expanded(
                 child: Text(
                   category.name(lang),
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+                  style: theme.textTheme.titleMedium?.copyWith(fontSize: 17),
                 ),
               ),
               TextButton(
@@ -58,17 +67,32 @@ class InterestPicker extends StatelessWidget {
               ),
             ],
           ),
+          const SizedBox(height: 4),
           Wrap(
             spacing: 8,
-            runSpacing: 4,
+            runSpacing: 2,
             children: [
               for (final sub in subs)
                 FilterChip(
-                  label: Text(counts == null ? sub.name(lang) : '${sub.name(lang)}  ${counts![sub.id]}'),
+                  label: Text.rich(
+                    TextSpan(
+                      text: sub.name(lang),
+                      children: [
+                        if (counts != null)
+                          TextSpan(
+                            text: '  ${counts![sub.id]}',
+                            style: TextStyle(
+                              color: selected.contains(sub.id) ? const Color(0xCCFFFFFF) : theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
                   selected: selected.contains(sub.id),
                   selectedColor: color,
+                  side: selected.contains(sub.id) ? BorderSide(color: color) : null,
                   checkmarkColor: Colors.white,
-                  labelStyle: selected.contains(sub.id) ? const TextStyle(color: Colors.white) : null,
+                  labelStyle: selected.contains(sub.id) ? const TextStyle(color: Colors.white, fontWeight: FontWeight.w600) : null,
                   onSelected: (on) => onChanged(on ? {...selected, sub.id} : ({...selected}..remove(sub.id))),
                 ),
             ],

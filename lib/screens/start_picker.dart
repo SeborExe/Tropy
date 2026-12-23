@@ -118,7 +118,6 @@ class _StartPickerState extends State<StartPicker> {
                 onSubmitted: _search,
                 decoration: InputDecoration(
                   hintText: s.searchAddress,
-                  border: const OutlineInputBorder(),
                   isDense: true,
                   suffixIcon: _searching
                       ? const Padding(

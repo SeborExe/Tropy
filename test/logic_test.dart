@@ -14,6 +14,8 @@ void main() {
     for (final city in catalog.cities) {
       final places = catalog.placesIn(city.id);
       expect(places, isNotEmpty, reason: city.id);
+      expect(catalog.countOf(city.id), places.length, reason: 'counts.json: ${city.id}');
+      expect(catalog.covers, contains(city.id));
       expect(places.map((p) => p.id).toSet().length, places.length, reason: 'powtórzone id: ${city.id}');
       for (final p in places) {
         expect(p.subs, isNotEmpty, reason: p.id);
@@ -69,6 +71,12 @@ void main() {
     expect(catalog.matchesQuery(ichiran, ' Ramen'), isTrue);
     expect(catalog.matchesQuery(ichiran, '一蘭'), isTrue);
     expect(catalog.matchesQuery(ichiran, 'sushi'), isFalse);
+  });
+
+  test('godziny otwarcia po polsku i angielsku', () {
+    expect(const Strings('pl').hours('Tu,We,Fr-Su 11:00-19:00; Mo,PH off'), 'Wt, Śr, Pt–Nd 11:00–19:00\nPn, święta zamknięte');
+    expect(const Strings('en').hours('Mo-Fr 09:00-17:00 || Sa off'), 'Mo–Fr 09:00–17:00\nSa closed');
+    expect(const Strings('pl').hours('24/7'), 'Całą dobę');
   });
 
   test('polska odmiana', () {

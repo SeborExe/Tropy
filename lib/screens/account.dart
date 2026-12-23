@@ -122,7 +122,7 @@ class _AccountFormState extends State<AccountForm> {
         children: [
           Text(
             _needsNick ? s.pickNick : (_isNew ? s.createAccount : s.changeNick),
-            style: text.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
+            style: text.headlineSmall,
           ),
           if (_isNew && !_needsNick) ...[const SizedBox(height: 8), Text(s.accountWhy)],
           if (_isNew && !_needsNick && widget.state.cloud.hasGoogle) ...[
@@ -155,7 +155,6 @@ class _AccountFormState extends State<AccountForm> {
               helperText: s.nickHint,
               errorText: _error,
               errorMaxLines: 3,
-              border: const OutlineInputBorder(),
             ),
           ),
           if (_isNew) ...[
@@ -265,7 +264,7 @@ class AccountCard extends StatelessWidget {
     final account = state.cloud.account;
     final email = state.cloud.googleEmail;
     return Card(
-      margin: const EdgeInsets.only(bottom: 20),
+      margin: const EdgeInsets.only(bottom: 12),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 12, 8, 8),
         child: account == null
