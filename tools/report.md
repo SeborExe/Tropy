@@ -81,3 +81,24 @@
 - **Choryang Ibagu-gil**: brak w OSM pod tą nazwą, sprawdź ręcznie
 - **Busan X the Sky**: brak w OSM pod tą nazwą, sprawdź ręcznie
 - **Seomyeon Pork Soup Street**: brak w OSM pod tą nazwą, sprawdź ręcznie
+
+## Inczon: 1039 miejsc z OSM
+
+- **Incheon Chinatown**: przesunięto o 122 m
+- **Songwol-dong Fairy Tale Village**: przesunięto o 110 m
+- **Jayu Park**: przesunięto o 90 m
+- **Wolmido**: przesunięto o 328 m
+- **Wolmi Sea Train**: najbliższy obiekt o tej nazwie jest 0.9 km dalej, sprawdź ręcznie
+- **Sinpo International Market**: przesunięto o 95 m
+- **Incheon Art Platform**: przesunięto o 115 m
+- **Tri-Bowl**: przesunięto o 473 m
+- **G-Tower**: przesunięto o 55 m
+- **Canal Walk**: brak w OSM pod tą nazwą, sprawdź ręcznie
+- **Hyundai Premium Outlet Songdo**: przesunięto o 87 m
+- **National Museum of World Writing Systems**: przesunięto o 179 m
+- **Bupyeong Underground Shopping Center**: brak w OSM pod tą nazwą, sprawdź ręcznie
+- **Incheon Grand Park**: przesunięto o 289 m
+- **Soraepogu Fish Market**: przesunięto o 157 m
+- **Sorae Wetland Ecological Park**: przesunięto o 411 m
+- **Memorial Hall for Incheon Landing Operation**: przesunięto o 84 m
+- **Baedari Secondhand Bookstore Alley**: przesunięto o 122 m
