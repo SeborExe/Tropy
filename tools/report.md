@@ -20,3 +20,19 @@
 - **Yoyogi Park**: przesunięto o 230 m
 - **Odaiba Seaside Park**: przesunięto o 161 m
 - **Meguro River**: najbliższy obiekt o tej nazwie jest 1.3 km dalej, sprawdź ręcznie
+
+## Warszawa: 3793 miejsc z OSM
+
+- **Łazienki Park**: przesunięto o 233 m
+- **Vistula Boulevards**: brak w OSM pod tą nazwą, sprawdź ręcznie
+- **Krakowskie Przedmieście**: przesunięto o 63 m
+- **Elektrownia Powiśle**: przesunięto o 128 m
+- **Museum of Modern Art**: przesunięto o 74 m
+- **St Anne’s Church**: przesunięto o 77 m
+- **Warsaw Zoo**: przesunięto o 88 m
+- **PGE Narodowy**: brak w OSM pod tą nazwą, sprawdź ręcznie
+- **Prasowy Milk Bar**: przesunięto o 280 m
+- **Powązki Cemetery**: przesunięto o 303 m
+- **A. Blikle**: najbliższy obiekt o tej nazwie jest 4.3 km dalej, sprawdź ręcznie
+- **E. Wedel Chocolate Lounge**: najbliższy obiekt o tej nazwie jest 0.8 km dalej, sprawdź ręcznie
+- **Warsaw Uprising Mound**: najbliższy obiekt o tej nazwie jest 0.9 km dalej, sprawdź ręcznie
