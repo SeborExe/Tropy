@@ -127,7 +127,7 @@
        "restaurant",
        "fast_food"
       ],
-      "cuisine": "~(^|;) ?(chinese|dumplings?|gyoza|dim_sum|jiaozi)( ?;|$)"
+      "cuisine": "~(^|;) ?(chinese|dumplings?|gyoza|dim_sum|jiaozi|sichuan|cantonese|hunan|hot_?pot|peking_duck|shanghai|beijing|yunnan|xinjiang|mala)( ?;|$)"
      }
     ],
     "min": 50
@@ -143,6 +143,28 @@
        "fast_food"
       ],
       "cuisine": "~(^|;) ?(thai|vietnamese|asian|indonesian|malaysian|taiwanese|filipino|indian|nepalese|curry)( ?;|$)"
+     }
+    ],
+    "min": 50
+   },
+   {
+    "id": "polish",
+    "pl": "Kuchnia polska",
+    "en": "Polish",
+    "osm": [
+     {
+      "amenity": [
+       "restaurant",
+       "fast_food"
+      ],
+      "cuisine": "~(^|;) ?(polish|pierogi|regional)( ?;|$)"
+     },
+     {
+      "amenity": [
+       "restaurant",
+       "fast_food"
+      ],
+      "name": "~([Bb]ar [Mm]leczny|[Pp]ierog)"
      }
     ],
     "min": 50

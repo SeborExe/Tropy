@@ -1,0 +1,147 @@
+#!/usr/bin/env python3
+"""Dobiera miejscom zdjecia z Wikimedia Commons, razem z autorem i licencja.
+
+  python3 tools/photos.py            # wszystkie miasta
+  python3 tools/photos.py osaka      # wybrane
+
+W danych zapisuje tylko adres miniatury i podpis: same zdjecia aplikacja pobiera z Commons.
+Wyjatek to okladki miast w assets/photos/, ktore sa w aplikacji od razu (HEROES).
+"""
+import json
+import re
+import sys
+import time
+import urllib.parse
+import urllib.request
+from html import unescape
+
+from import_osm import AGENT, DATA, ROOT, WIKIDATA, dist, dump, request
+
+COMMONS = "https://commons.wikimedia.org/w/api.php"
+BASE = "https://upload.wikimedia.org/wikipedia/commons/"
+LANGS = {"Japan": "ja", "South Korea": "ko", "China": "zh", "France": "fr", "Poland": "pl"}
+# Miasto -> plik na Commons. Zdjecia wybrane recznie, bo sa pierwszym, co widac w aplikacji.
+HEROES = json.loads((ROOT / "tools" / "heroes.json").read_text(encoding="utf-8"))
+
+
+def api(url, **params):
+    out = request(url + "?" + urllib.parse.urlencode({"format": "json", **params}))
+    time.sleep(0.3)
+    return out
+
+
+def chunks(items, n=50):
+    items = list(items)
+    return [items[i:i + n] for i in range(0, len(items), n)]
+
+
+def by_title(places):
+    """Starsze dane nie maja id Wikidanych, ale maja link do Wikipedii."""
+    for site, key in (("enwiki", "wikiEn"), ("plwiki", "wikiPl")):
+        need = {urllib.parse.unquote(p[key].rsplit("/wiki/", 1)[-1]).replace("_", " "): p
+                for p in places if p.get(key) and not p.get("wikidata")}
+        for part in chunks(need):
+            res = api(WIKIDATA, action="wbgetentities", sites=site, titles="|".join(part), props="sitelinks", sitefilter=site)
+            for qid, e in res.get("entities", {}).items():
+                p = need.get(e.get("sitelinks", {}).get(site, {}).get("title"))
+                if p:
+                    p["wikidata"] = qid
+
+
+def entities(ids):
+    found = {}
+    for part in chunks(sorted(ids)):
+        res = api(WIKIDATA, action="wbgetentities", ids="|".join(part), props="claims")
+        for qid, e in res.get("entities", {}).items():
+            def values(prop):
+                for c in e.get("claims", {}).get(prop, []):
+                    if c.get("rank") != "deprecated" and "datavalue" in c["mainsnak"]:
+                        yield c["mainsnak"]["datavalue"]["value"]
+            at = next(values("P625"), None)
+            found[qid] = {"file": next((v for v in values("P18") if re.search(r"\.(jpe?g|png|webp)$", v, re.I)), None),
+                          "at": (at["latitude"], at["longitude"]) if at else None}
+    return found
+
+
+def search(places, lang):
+    """Reczne miejsca bez wpisu w OSM szukamy w Wikidanych po nazwie i sprawdzamy odleglosc."""
+    for p in places:
+        ids = []
+        for text, language in ((p.get("local"), lang), (p["name"], "en")):
+            if text:
+                res = api(WIKIDATA, action="wbsearchentities", search=text, language=language, limit=7)
+                ids += [r["id"] for r in res.get("search", []) if r["id"] not in ids]
+        good = [(dist(p["lat"], p["lng"], *e["at"]), qid) for qid, e in entities(ids).items() if e["file"] and e["at"]]
+        if good and min(good)[0] < 1200:
+            p["wikidata"] = min(good)[1]
+
+
+def plain(html):
+    text = re.sub(r"\s+", " ", unescape(re.sub(r"<[^>]+>", " ", html or ""))).strip()
+    return text if len(text) <= 60 else text[:57].rstrip() + "..."
+
+
+def credits(files):
+    """Miniatura, autor i licencja dla kazdego pliku."""
+    out = {}
+    for part in chunks(sorted(files)):
+        res = api(COMMONS, action="query", titles="|".join("File:" + f for f in part), prop="imageinfo",
+                  iiprop="url|extmetadata|size", iiurlwidth=960, iiextmetadatafilter="Artist|LicenseShortName")
+        back = {n["to"]: n["from"] for n in res.get("query", {}).get("normalized", [])}
+        for page in res.get("query", {}).get("pages", {}).values():
+            info = (page.get("imageinfo") or [None])[0]
+            if not info or info["width"] < 500 or not info.get("thumburl", "").startswith(BASE):
+                continue
+            meta = {k: v.get("value") for k, v in info.get("extmetadata", {}).items()}
+            if not meta.get("LicenseShortName"):
+                continue
+            name = back.get(page["title"], page["title"])[5:]
+            out[name] = {"img": info["thumburl"].split("?")[0][len(BASE):],
+                         "imgBy": plain(meta.get("Artist")) or "Wikimedia Commons",
+                         "imgLic": plain(meta["LicenseShortName"])}
+    return out
+
+
+def heroes(cities):
+    target = ROOT / "assets" / "photos"
+    target.mkdir(parents=True, exist_ok=True)
+    info = credits(HEROES[c["id"]] for c in cities if c["id"] in HEROES)
+    path = target / "credits.json"
+    known = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    for c in cities:
+        row = info.get(HEROES.get(c["id"]))
+        if not row:
+            continue
+        req = urllib.request.Request(BASE + row["img"], headers={"User-Agent": AGENT})
+        with urllib.request.urlopen(req, timeout=60) as r:
+            (target / f"{c['id']}.jpg").write_bytes(r.read())
+        known[c["id"]] = {"by": row["imgBy"], "lic": row["imgLic"], "file": HEROES[c["id"]]}
+        time.sleep(1)
+    path.write_text(json.dumps(known, ensure_ascii=False, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+
+
+def main(argv):
+    cities = [c for c in json.loads((DATA / "cities.json").read_text(encoding="utf-8")) if not argv or c["id"] in argv]
+    curated = json.loads((DATA / "curated.json").read_text(encoding="utf-8"))
+    for city in cities:
+        path = DATA / "osm" / f"{city['id']}.json"
+        osm = json.loads(path.read_text(encoding="utf-8"))
+        mine = [c for c in curated if c["city"] == city["id"]]
+        places = mine + osm
+        by_title(places)
+        info = entities({p["wikidata"] for p in places if re.fullmatch(r"Q\d+", p.get("wikidata", ""))})
+        search([p for p in mine if not info.get(p.get("wikidata"), {}).get("file")], LANGS[city["countryEn"]])
+        info.update(entities({p["wikidata"] for p in mine if p.get("wikidata") and p["wikidata"] not in info}))
+        photo = credits({e["file"] for e in info.values() if e["file"]})
+        for p in places:
+            got = photo.get((info.get(p.get("wikidata")) or {}).get("file"))
+            if got:
+                p.update(got)
+        dump(path, osm)
+        dump(DATA / "curated.json", curated)
+        print(city["pl"], "zdjęcia:", sum("img" in p for p in osm), "z OSM,", sum("img" in p for p in mine), "z", len(mine), "polecanych", flush=True)
+    heroes(cities)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
