@@ -51,3 +51,32 @@ Fukuoka
   Życie nocne: 707
   Zakupy: 258
   zapisano 2317 miejsc
+Pusan
+  Jedzenie: 481
+  21:16:43 overpass-api.de: HTTP Error 502: Bad Gateway; ponawiam za 5 s
+  21:16:48 overpass.private.coffee: HTTP Error 504: Gateway Time-out; ponawiam za 40 s
+  21:17:29 overpass-api.de: HTTP Error 502: Bad Gateway; ponawiam za 5 s
+  21:17:34 overpass.private.coffee: HTTP Error 504: Gateway Time-out; ponawiam za 80 s
+  Kawiarnie i słodycze: 436
+  21:19:00 overpass-api.de: HTTP Error 502: Bad Gateway; ponawiam za 5 s
+  21:19:49 overpass.private.coffee: HTTP Error 504: Gateway Timeout; ponawiam za 40 s
+  Popkultura i anime: 4
+  Piękne widoki: 230
+  21:22:30 overpass-api.de: HTTP Error 502: Bad Gateway; ponawiam za 5 s
+  21:23:23 overpass.private.coffee: HTTP Error 504: Gateway Timeout; ponawiam za 40 s
+  21:24:04 overpass-api.de: HTTP Error 502: Bad Gateway; ponawiam za 5 s
+  21:24:10 overpass.private.coffee: HTTP Error 504: Gateway Time-out; ponawiam za 80 s
+  Słynne miejsca: 14
+  Muzea i kultura: 131
+  Parki i natura: 32
+  Rozrywka i relaks: 69
+  21:26:43 overpass-api.de: HTTP Error 502: Bad Gateway; ponawiam za 5 s
+  21:26:49 overpass.private.coffee: HTTP Error 504: Gateway Time-out; ponawiam za 40 s
+  21:27:29 overpass-api.de: HTTP Error 502: Bad Gateway; ponawiam za 5 s
+  21:27:35 overpass.private.coffee: HTTP Error 504: Gateway Time-out; ponawiam za 80 s
+  Życie nocne: 103
+  Zakupy: 69
+  21:29:50 overpass-api.de: HTTP Error 502: Bad Gateway; ponawiam za 5 s
+  21:29:55 overpass.private.coffee: HTTP Error 504: Gateway Time-out; ponawiam za 40 s
+  21:30:36 overpass-api.de: HTTP Error 502: Bad Gateway; ponawiam za 5 s
+  zapisano 1270 miejsc

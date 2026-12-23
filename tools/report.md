@@ -61,3 +61,23 @@
 - **Uminonakamichi Seaside Park**: przesunięto o 382 m
 - **Nokonoshima Island Park**: najbliższy obiekt o tej nazwie jest 0.6 km dalej, sprawdź ręcznie
 - **Pokémon Center Fukuoka**: brak w OSM pod tą nazwą, sprawdź ręcznie
+
+## Pusan: 1270 miejsc z OSM
+
+- **Haeundae Beach**: przesunięto o 136 m
+- **Gwangalli Beach**: przesunięto o 159 m
+- **Gwangan Bridge**: przesunięto o 278 m
+- **Gamcheon Culture Village**: przesunięto o 212 m
+- **BIFF Square**: przesunięto o 72 m
+- **Songdo Marine Cable Car**: najbliższy obiekt o tej nazwie jest 0.8 km dalej, sprawdź ręcznie
+- **Huinnyeoul Culture Village**: przesunięto o 83 m
+- **Taejongdae**: brak w OSM pod tą nazwą, sprawdź ręcznie
+- **Haeundae Blueline Park**: brak w OSM pod tą nazwą, sprawdź ręcznie
+- **Beomeosa**: przesunięto o 50 m
+- **Geumjeongsanseong Fortress**: brak w OSM pod tą nazwą, sprawdź ręcznie
+- **UN Memorial Cemetery**: brak w OSM pod tą nazwą, sprawdź ręcznie
+- **Shinsegae Centum City**: brak w OSM pod tą nazwą, sprawdź ręcznie
+- **Dongbaekseom**: przesunięto o 119 m
+- **Choryang Ibagu-gil**: brak w OSM pod tą nazwą, sprawdź ręcznie
+- **Busan X the Sky**: brak w OSM pod tą nazwą, sprawdź ręcznie
+- **Seomyeon Pork Soup Street**: brak w OSM pod tą nazwą, sprawdź ręcznie
