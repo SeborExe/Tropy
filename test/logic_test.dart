@@ -14,6 +14,8 @@ void main() {
     for (final city in catalog.cities) {
       final places = catalog.placesIn(city.id);
       expect(places, isNotEmpty, reason: city.id);
+      expect(catalog.countOf(city.id), places.length, reason: 'counts.json: ${city.id}');
+      expect(catalog.covers, contains(city.id));
       expect(places.map((p) => p.id).toSet().length, places.length, reason: 'powtórzone id: ${city.id}');
       for (final p in places) {
         expect(p.subs, isNotEmpty, reason: p.id);

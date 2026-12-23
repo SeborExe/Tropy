@@ -170,10 +170,16 @@ def main(argv):
         photo = credits({e["file"] for e in info.values() if e["file"]})
         osm = drop_twins(osm, mine)
         for p in mine + osm:
-            fame = (info.get(p.get("wikidata")) or {}).get("fame")
-            if fame:
-                p["fame"] = fame
-            got = photo.get((info.get(p.get("wikidata")) or {}).get("file"))
+            # Wpis bez wspolrzednych albo daleko opisuje osobe lub organizacje, nie to miejsce.
+            e = info.get(p.get("wikidata")) or {}
+            away = dist(p["lat"], p["lng"], *e["at"]) if e.get("at") else 1e9
+            e = e if away < 3000 else {}
+            p.pop("fame", None)
+            if e.get("fame"):
+                p["fame"] = e["fame"]
+            if p.get("verified") is False and away < 1200:
+                p.update(lat=round(e["at"][0], 6), lng=round(e["at"][1], 6), verified=True)
+            got = photo.get(e.get("file"))
             for k in ("img", "imgBy", "imgLic"):
                 p.pop(k, None)
             if got and p["id"] not in SKIP:
