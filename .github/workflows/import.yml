@@ -1,0 +1,68 @@
+name: Pobierz miejsca
+
+# Uruchamiane ręcznie: Actions -> Pobierz miejsca -> Run workflow.
+# Po zakończeniu samo uruchamia budowanie APK.
+on:
+  workflow_dispatch:
+    inputs:
+      cities:
+        description: Miasta, np. "tokyo kyoto". Puste = tylko te bez danych
+        type: string
+        default: ''
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: import
+  cancel-in-progress: false
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v7
+
+      # Miasta, których nie uda się pobrać, zachowują dotychczasowe dane.
+      - name: Import z OpenStreetMap
+        id: osm
+        continue-on-error: true
+        timeout-minutes: 165
+        env:
+          CITIES: ${{ inputs.cities }}
+        run: |
+          read -ra wanted <<< "$CITIES"
+          if [ ${#wanted[@]} -eq 0 ]; then wanted=(--if-empty); fi
+          python3 -u tools/import_osm.py "${wanted[@]}"
+
+      - name: Zdjęcia z Wikimedia Commons
+        continue-on-error: true
+        timeout-minutes: 60
+        env:
+          CITIES: ${{ inputs.cities }}
+        run: |
+          read -ra wanted <<< "$CITIES"
+          python3 -u tools/photos.py "${wanted[@]}"
+
+      - name: Raport
+        run: if [ -f tools/report.md ]; then cat tools/report.md >> "$GITHUB_STEP_SUMMARY"; fi
+
+      - name: Zapisz i zbuduj APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/data assets/photos
+          if [ -f tools/report.md ]; then git add tools/report.md; fi
+          if git diff --cached --quiet; then echo "Brak nowych danych"; exit 0; fi
+          git commit -m "Miejsca z OpenStreetMap"
+          git pull --rebase --autostash
+          git push
+          gh workflow run build.yml --ref "$GITHUB_REF_NAME"
+
+      - name: Wynik importu
+        if: steps.osm.outcome == 'failure'
+        run: echo "Części miast nie udało się pobrać, szczegóły w kroku importu."; exit 1
