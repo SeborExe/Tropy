@@ -102,3 +102,31 @@
 - **Sorae Wetland Ecological Park**: przesunięto o 411 m
 - **Memorial Hall for Incheon Landing Operation**: przesunięto o 84 m
 - **Baedari Secondhand Bookstore Alley**: przesunięto o 122 m
+
+## Pekin: 2244 miejsc z OSM
+
+- **Forbidden City**: przesunięto o 546 m
+- **Tiananmen Square**: najbliższy obiekt o tej nazwie jest 0.6 km dalej, sprawdź ręcznie
+- **Temple of Heaven**: przesunięto o 329 m
+- **Summer Palace**: przesunięto o 355 m
+- **Jingshan Park**: przesunięto o 552 m
+- **Beihai Park**: najbliższy obiekt o tej nazwie jest 0.6 km dalej, sprawdź ręcznie
+- **Lama Temple**: przesunięto o 486 m
+- **Temple of Confucius**: brak w OSM pod tą nazwą, sprawdź ręcznie
+- **Nanluoguxiang**: przesunięto o 536 m
+- **Houhai**: brak w OSM pod tą nazwą, sprawdź ręcznie
+- **Drum Tower**: przesunięto o 560 m
+- **798 Art District**: przesunięto o 548 m
+- **National Museum of China**: przesunięto o 523 m
+- **Great Wall at Badaling**: przesunięto o 433 m
+- **Panjiayuan Market**: przesunięto o 188 m
+- **Qianmen Street**: przesunięto o 443 m
+- **Quanjude, Qianmen**: przesunięto o 450 m
+- **Wangfujing**: najbliższy obiekt o tej nazwie jest 0.8 km dalej, sprawdź ręcznie
+- **CCTV Headquarters**: przesunięto o 497 m
+- **Beijing National Stadium**: przesunięto o 558 m
+- **National Aquatics Center**: przesunięto o 521 m
+- **Old Summer Palace**: najbliższy obiekt o tej nazwie jest 1.2 km dalej, sprawdź ręcznie
+- **Sanlitun**: przesunięto o 513 m
+- **Capital Museum**: przesunięto o 555 m
+- **Ghost Street**: brak w OSM pod tą nazwą, sprawdź ręcznie
