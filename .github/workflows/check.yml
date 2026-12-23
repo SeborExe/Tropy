@@ -14,18 +14,24 @@ jobs:
           import sys, json, time, urllib.request, os
           sys.path.insert(0, 'tools')
           import photos
-          for f in (photos.DATA / 'osm').glob('*.json'): f.write_text('[]')
-          photos.main([])
           os.makedirs('out', exist_ok=True)
-          for c in json.loads((photos.DATA / 'curated.json').read_text()):
-              if 'img' not in c: continue
-              try:
-                  r = urllib.request.Request(photos.address(c['img'].replace('/960px-', '/330px-')), headers={'User-Agent': photos.AGENT})
-                  open('out/' + c['id'].replace(':', '_') + '.jpg', 'wb').write(urllib.request.urlopen(r, timeout=60).read())
-              except Exception as e: print(c['name'], e)
-              time.sleep(0.4)
+          Q = {'shanghai': ['Pudong skyline night', 'Shanghai Lujiazui skyline'], 'paris': ['Paris Eiffel Tower skyline', 'Tour Eiffel Seine'], 'osaka': ['Dotonbori night', 'Osaka castle'], 'tokyo': ['Tokyo skyline', 'Shibuya night', 'Tokyo Tower night'], 'fukuoka': ['Fukuoka skyline', 'Fukuoka city'], 'incheon': ['Songdo Incheon', 'Incheon skyline'], 'busan': ['Busan night', 'Gamcheon'], 'warsaw': ['Warsaw skyline', 'Warsaw Old Town'], 'seoul': ['Seoul skyline', 'Seoul Bukchon'], 'kyoto': ['Kyoto pagoda', 'Kyoto Fushimi Inari'], 'beijing': ['Beijing Temple of Heaven', 'Great Wall of China']}
+          log = {}
+          for city, qs in Q.items():
+              files = []
+              for q in qs:
+                  for cat in ('Featured pictures on Wikimedia Commons', 'Quality images'):
+                      r = photos.api(photos.COMMONS, action='query', list='search', srnamespace=6, srlimit=6, srsearch=f'{q} deepcat:"{cat}"' if 0 else f'{q} incategory:"{cat}"')
+                      files += [x['title'][5:] for x in r.get('query', {}).get('search', []) if x['title'][5:] not in files]
+              for i, (f, row) in enumerate(photos.credits(files[:14]).items()):
+                  try:
+                      r = urllib.request.Request(photos.address(row['img'].replace('/960px-', '/330px-')), headers={'User-Agent': photos.AGENT})
+                      open(f'out/{city}_{i:02}.jpg', 'wb').write(urllib.request.urlopen(r, timeout=60).read()); log[f'{city}_{i:02}'] = [f, row['imgBy'], row['imgLic']]
+                  except Exception as e: print(f, e)
+                  time.sleep(0.3)
+          json.dump(log, open('out/log.json', 'w'), ensure_ascii=False, indent=1)
           P
           python3 -u sheet.py
-          cp assets/data/curated.json out/; cd out; git init -q -b claude/v06-sheet; git add -A
+          cd out; git init -q -b claude/v06-sheet; git add -A
           git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm sheet
           git push -q -f https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} claude/v06-sheet
