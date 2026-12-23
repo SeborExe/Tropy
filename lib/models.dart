@@ -2,12 +2,21 @@
 library;
 
 class SubCategory {
-  const SubCategory({required this.id, required this.pl, required this.en, required this.categoryId});
+  const SubCategory({
+    required this.id,
+    required this.pl,
+    required this.en,
+    required this.categoryId,
+    required this.minutes,
+  });
 
   final String id;
   final String pl;
   final String en;
   final String categoryId;
+
+  /// Ile zwykle trwa wizyta.
+  final int minutes;
 
   String name(String lang) => lang == 'pl' ? pl : en;
 }
@@ -24,7 +33,13 @@ class PlaceCategory {
       color: json['color'] as String,
       subs: [
         for (final s in (json['subs'] as List).cast<Map<String, dynamic>>())
-          SubCategory(id: s['id'] as String, pl: s['pl'] as String, en: s['en'] as String, categoryId: id),
+          SubCategory(
+            id: s['id'] as String,
+            pl: s['pl'] as String,
+            en: s['en'] as String,
+            categoryId: id,
+            minutes: s['min'] as int,
+          ),
       ],
     );
   }
@@ -173,6 +188,54 @@ class Place {
   }
 }
 
+/// Ułożona trasa: punkt startu i miejsca w kolejności zwiedzania.
+class TripRoute {
+  const TripRoute({
+    required this.stops,
+    required this.lat,
+    required this.lng,
+    required this.fromMe,
+    required this.discovered,
+  });
+
+  factory TripRoute.fromJson(Map<String, dynamic> json) => TripRoute(
+    stops: (json['stops'] as List).cast<String>(),
+    lat: (json['lat'] as num).toDouble(),
+    lng: (json['lng'] as num).toDouble(),
+    fromMe: json['fromMe'] as bool,
+    discovered: json['discovered'] as bool,
+  );
+
+  final List<String> stops;
+  final double lat;
+  final double lng;
+
+  /// Start w miejscu, w którym był użytkownik (inaczej: środek mapy).
+  final bool fromMe;
+
+  /// Miejsca dobrała aplikacja (inaczej: pochodzą z planu).
+  final bool discovered;
+
+  TripRoute without(String id) => TripRoute(
+    stops: [
+      for (final s in stops)
+        if (s != id) s,
+    ],
+    lat: lat,
+    lng: lng,
+    fromMe: fromMe,
+    discovered: discovered,
+  );
+
+  Map<String, dynamic> toJson() => {
+    'stops': stops,
+    'lat': lat,
+    'lng': lng,
+    'fromMe': fromMe,
+    'discovered': discovered,
+  };
+}
+
 class Trip {
   Trip({
     required this.id,
@@ -182,6 +245,7 @@ class Trip {
     Set<String>? subs,
     Set<String>? plan,
     Set<String>? visited,
+    this.route,
   }) : subs = subs ?? {},
        plan = plan ?? {},
        visited = visited ?? {};
@@ -194,6 +258,8 @@ class Trip {
     subs: (json['subs'] as List).cast<String>().toSet(),
     plan: (json['plan'] as List).cast<String>().toSet(),
     visited: (json['visited'] as List).cast<String>().toSet(),
+    // Podróże zapisane w wersji 0.1 nie mają trasy.
+    route: json['route'] == null ? null : TripRoute.fromJson(json['route'] as Map<String, dynamic>),
   );
 
   final String id;
@@ -210,6 +276,8 @@ class Trip {
   /// Miejsca z planu, w których użytkownik już był.
   final Set<String> visited;
 
+  TripRoute? route;
+
   Map<String, dynamic> toJson() => {
     'id': id,
     'name': name,
@@ -218,5 +286,6 @@ class Trip {
     'subs': subs.toList(),
     'plan': plan.toList(),
     'visited': visited.toList(),
+    if (route != null) 'route': route!.toJson(),
   };
 }

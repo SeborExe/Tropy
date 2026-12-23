@@ -5,6 +5,7 @@ import '../look.dart';
 import '../models.dart';
 import 'interests_screen.dart';
 import 'map_screen.dart';
+import 'profile_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key, required this.state});
@@ -21,12 +22,19 @@ class HomeScreen extends StatelessWidget {
         appBar: AppBar(
           title: const Text('Tropy'),
           actions: [
+            IconButton(
+              tooltip: s.profile,
+              icon: const Icon(Icons.person_outline),
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => ProfileScreen(state: state)),
+              ),
+            ),
             TextButton(onPressed: state.toggleLang, child: Text(state.lang == 'pl' ? 'EN' : 'PL')),
             const SizedBox(width: 8),
           ],
         ),
         body: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+          padding: EdgeInsets.fromLTRB(16, 8, 16, 32 + MediaQuery.paddingOf(context).bottom),
           children: [
             Text(s.where, style: text.headlineMedium?.copyWith(fontWeight: FontWeight.w800)),
             const SizedBox(height: 8),

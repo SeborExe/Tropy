@@ -1,8 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app_state.dart';
-import '../look.dart';
 import '../models.dart';
+import 'interest_picker.dart';
 import 'map_screen.dart';
 
 class InterestsScreen extends StatefulWidget {
@@ -17,7 +17,7 @@ class InterestsScreen extends StatefulWidget {
 }
 
 class _InterestsScreenState extends State<InterestsScreen> {
-  late final Set<String> _selected = {...widget.trip.subs};
+  late Set<String> _selected = {...widget.trip.subs};
   late final Map<String, int> _counts = widget.state.catalog.countsIn(widget.trip.cityId);
 
   void _done() {
@@ -25,6 +25,8 @@ class _InterestsScreenState extends State<InterestsScreen> {
       ..clear()
       ..addAll(_selected);
     widget.state.touch(widget.trip);
+    // Pierwszy wybór zapamiętujemy jako profil. Potem zmienia się go na ekranie profilu.
+    if (widget.state.interests.isEmpty) widget.state.setInterests(_selected);
     final navigator = Navigator.of(context);
     if (widget.isNew) {
       navigator.pushReplacement(
@@ -42,12 +44,12 @@ class _InterestsScreenState extends State<InterestsScreen> {
     final found = catalog.matching(widget.trip.cityId, _selected).length;
     return Scaffold(
       appBar: AppBar(title: Text(s.interests)),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
-        children: [
-          for (final category in catalog.categories)
-            if (category.subs.any((sub) => _counts.containsKey(sub.id))) _category(category),
-        ],
+      // Podkategorie bez miejsc w tym mieście w ogóle się nie pokazują.
+      body: InterestPicker(
+        state: widget.state,
+        selected: _selected,
+        counts: _counts,
+        onChanged: (value) => setState(() => _selected = value),
       ),
       bottomNavigationBar: SafeArea(
         child: Padding(
@@ -57,61 +59,6 @@ class _InterestsScreenState extends State<InterestsScreen> {
             child: Text(found == 0 ? s.pickSome : s.showOnMap(found)),
           ),
         ),
-      ),
-    );
-  }
-
-  Widget _category(PlaceCategory category) {
-    final s = widget.state.s;
-    final lang = widget.state.lang;
-    final color = hexColor(category.color);
-    // Podkategorie bez miejsc w tym mieście w ogóle się nie pokazują.
-    final subs = category.subs.where((sub) => _counts.containsKey(sub.id)).toList();
-    final all = subs.every((sub) => _selected.contains(sub.id));
-    return Padding(
-      padding: const EdgeInsets.only(top: 20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Icon(categoryIcon(category.id), color: color),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  category.name(lang),
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-                ),
-              ),
-              TextButton(
-                onPressed: () => setState(() {
-                  final ids = subs.map((sub) => sub.id);
-                  if (all) {
-                    _selected.removeAll(ids);
-                  } else {
-                    _selected.addAll(ids);
-                  }
-                }),
-                child: Text(all ? s.clear : s.selectAll),
-              ),
-            ],
-          ),
-          Wrap(
-            spacing: 8,
-            runSpacing: 4,
-            children: [
-              for (final sub in subs)
-                FilterChip(
-                  label: Text('${sub.name(lang)}  ${_counts[sub.id]}'),
-                  selected: _selected.contains(sub.id),
-                  selectedColor: color,
-                  checkmarkColor: Colors.white,
-                  labelStyle: _selected.contains(sub.id) ? const TextStyle(color: Colors.white) : null,
-                  onSelected: (on) => setState(() => on ? _selected.add(sub.id) : _selected.remove(sub.id)),
-                ),
-            ],
-          ),
-        ],
       ),
     );
   }

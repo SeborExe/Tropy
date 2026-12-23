@@ -4,6 +4,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../app_state.dart';
 import '../look.dart';
 import '../models.dart';
+import '../route_builder.dart';
 
 Future<void> showPlaceSheet(
   BuildContext context, {
@@ -41,12 +42,9 @@ class PlaceDetails extends StatelessWidget {
     if (!ok) messenger.showSnackBar(SnackBar(content: Text(state.s.cannotOpen)));
   }
 
-  /// Do Map Google trafiają współrzędne, a gdy są tylko przybliżone, nazwa miejsca z miastem.
   Uri get _directions => Uri.https('www.google.com', '/maps/dir/', {
     'api': '1',
-    'destination': place.verified
-        ? '${place.lat},${place.lng}'
-        : '${place.local ?? place.label}, ${state.catalog.city(trip.cityId)!.en}',
+    'destination': mapsTarget(place, state.catalog.city(trip.cityId)!),
   });
 
   @override
@@ -69,7 +67,7 @@ class PlaceDetails extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(categoryIcon(category.id), color: hexColor(category.color), size: 20),
+              Icon(categoryIcon(category.id), color: accent(category.color, Theme.of(context).brightness), size: 20),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(

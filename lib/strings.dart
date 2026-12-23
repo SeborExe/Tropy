@@ -21,13 +21,13 @@ class Strings {
   String showOnMap(int n) => _t('Pokaż na mapie: ${places(n)}', 'Show on map: ${places(n)}');
   String get selectAll => _t('Wszystkie', 'All');
   String get clear => _t('Wyczyść', 'Clear');
-  String get explore => _t('Odkrywaj', 'Explore');
-  String get plan => _t('Mój plan', 'My plan');
+  String get explore => _t('Miejsca', 'Places');
+  String get plan => _t('Plan', 'Plan');
   String get search => _t('Szukaj miejsca', 'Search places');
   String get nearest => _t('Od najbliższych', 'Nearest first');
   String get emptyPlan => _t(
-    'Plan jest pusty. Przejdź do „Odkrywaj” i dodaj miejsca znacznikiem zakładki.',
-    'Your plan is empty. Go to Explore and add places with the bookmark button.',
+    'Plan jest pusty. Przejdź do zakładki „Miejsca” i dodaj miejsca znacznikiem zakładki.',
+    'Your plan is empty. Go to Places and add places with the bookmark button.',
   );
   String get nothingFound => _t('Nic nie pasuje do wyszukiwania.', 'Nothing matches your search.');
   String get addToPlan => _t('Dodaj do planu', 'Add to plan');
@@ -66,6 +66,86 @@ class Strings {
     'Mapa: OpenFreeMap © OpenMapTiles. Dane: © autorzy OpenStreetMap (ODbL). Krótkie opisy: Wikidane (CC0).',
     'Map: OpenFreeMap © OpenMapTiles. Data: © OpenStreetMap contributors (ODbL). Short descriptions: Wikidata (CC0).',
   );
+
+  // Profil
+  String get profile => _t('Moje zainteresowania', 'My interests');
+  String get profileIntro => _t(
+    'To podpowiada nowe podróże i trasy we wszystkich miastach.',
+    'This shapes new trips and routes in every city.',
+  );
+
+  // Trasa
+  String get route => _t('Trasa', 'Route');
+  String get planRoute => _t('Wyznacz trasę', 'Plan a route');
+  String get routeEmpty => _t(
+    'Ułożę kolejność miejsc z Twojego planu albo sam dobiorę coś w okolicy, zaczynając od miejsca, w którym jesteś.',
+    'I’ll order the places from your plan or pick something nearby, starting from where you are.',
+  );
+  String fromPlan(int n) => _t('Z planu ($n)', 'From plan ($n)');
+  String get discover => _t('Odkrywaj', 'Discover');
+  String get fromPlanHint => _t(
+    'Wybiorę z planu miejsca, które najlepiej leżą po drodze.',
+    'I’ll pick the places from your plan that fit best along the way.',
+  );
+  String get discoverHint => _t(
+    'Dobiorę miejsca do Twoich zainteresowań i ułożę je po kolei.',
+    'I’ll match places to your interests and put them in order.',
+  );
+  String get noPlanLeft => _t(
+    'W planie nie ma nieodwiedzonych miejsc.',
+    'There are no unvisited places in your plan.',
+  );
+  String get howMany => _t('Ile miejsc', 'How many places');
+  String get howLong => _t('Ile masz czasu', 'How much time you have');
+  String get noLimit => _t('Bez limitu', 'No limit');
+  String get eating => _t('Jedzenie', 'Food');
+  String get eatSkip => _t('Bez', 'Skip');
+  String get eatOnWay => _t('Po drodze', 'On the way');
+  String get eatFirst => _t('Najpierw', 'First');
+  String get hungry => _t('Jestem głodny', 'I’m hungry');
+  String get hungryHint => _t('Zacznij od jedzenia', 'Start with food');
+  String get startFrom => _t('Start', 'Start');
+  String get startMe => _t('Moja lokalizacja', 'My location');
+  String get startMap => _t('Środek mapy', 'Map centre');
+  String farAway(String city) => _t(
+    'Jesteś daleko od miasta $city, więc trasa zaczyna się na środku mapy.',
+    'You’re far from $city, so the route starts at the map centre.',
+  );
+  String get startsAtMap => _t(
+    'Nie znam Twojej lokalizacji, więc trasa zaczyna się na środku mapy.',
+    'I don’t know your location, so the route starts at the map centre.',
+  );
+  String get noRoute => _t(
+    'Nic nie pasuje. Daj więcej czasu albo dodaj zainteresowania.',
+    'Nothing fits. Allow more time or add interests.',
+  );
+  String get fewerStops => _t(
+    'W tym czasie zmieści się mniej miejsc.',
+    'Fewer places fit in that time.',
+  );
+  String get change => _t('Zmień', 'Change');
+  String get another => _t('Inna trasa', 'Another');
+  String get addAll => _t('Do planu', 'To plan');
+  String get wholeRoute => _t('Cała trasa w Mapach Google', 'Whole route in Google Maps');
+  String nextStop(String name) => _t('Prowadź: $name', 'Go to: $name');
+  String get routeDone => _t('Trasa ukończona!', 'Route finished!');
+  String get remove => _t('Usuń z trasy', 'Remove from route');
+  String get maybeClosed => _t('może być zamknięte', 'may be closed');
+  String get estimates => _t(
+    'Czasy są szacunkowe. Linia łączy miejsca w prostej, dokładną drogę pokażą Mapy Google.',
+    'Times are estimates. The line connects places directly; Google Maps shows the exact way.',
+  );
+  String walk(String time, String distance) => _t('$time pieszo, $distance', '$time walk, $distance');
+  String transit(String time, String distance) =>
+      _t('ok. $time komunikacją, $distance', 'about $time by transit, $distance');
+  String visit(int minutes) => _t('ok. ${duration(minutes)}', 'about ${duration(minutes)}');
+
+  String duration(int minutes) {
+    final h = minutes ~/ 60;
+    final m = minutes % 60;
+    if (h == 0) return '$m min';
+    return m == 0 ? '$h h' : '$h h $m min';
+  }
 
   String visitedOf(int done, int all) => _t('Odwiedzone: $done z $all', '$done of $all visited');
 

@@ -1,0 +1,195 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../app_state.dart';
+import '../look.dart';
+import '../models.dart';
+import '../route_builder.dart';
+
+/// Zakładka „Trasa”: podsumowanie i przystanki po kolei.
+class RouteView extends StatelessWidget {
+  const RouteView({
+    super.key,
+    required this.state,
+    required this.trip,
+    required this.busy,
+    required this.onPlan,
+    required this.onAnother,
+    required this.onOpen,
+    required this.onNavigate,
+    required this.onWholeRoute,
+  });
+
+  final AppState state;
+  final Trip trip;
+  final bool busy;
+  final VoidCallback onPlan;
+  final VoidCallback? onAnother;
+  final ValueChanged<Place> onOpen;
+  final ValueChanged<RouteStep> onNavigate;
+  final ValueChanged<List<RouteStep>> onWholeRoute;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = state.s;
+    final text = Theme.of(context).textTheme;
+    final route = trip.route;
+    if (busy) {
+      return const Padding(
+        padding: EdgeInsets.all(40),
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
+    if (route == null || route.stops.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(s.routeEmpty, style: text.bodyLarge),
+            const SizedBox(height: 16),
+            FilledButton.icon(onPressed: onPlan, icon: const Icon(Icons.route), label: Text(s.planRoute)),
+          ],
+        ),
+      );
+    }
+    // Czas w telefonie zgadza się z czasem w mieście tylko wtedy, gdy użytkownik tam jest.
+    final steps = RouteBuilder(state, trip).steps(route, now: route.fromMe ? DateTime.now() : null);
+    final left = [
+      for (final step in steps)
+        if (!trip.visited.contains(step.place.id)) step,
+    ];
+    final minutes = steps.fold(0.0, (sum, step) => sum + step.leg.minutes + step.sub.minutes);
+    final meters = steps.fold(0.0, (sum, step) => sum + step.leg.meters);
+    final missing = route.discovered && !trip.plan.containsAll(route.stops);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                '${s.places(steps.length)} · ${s.visit((minutes / 5).round() * 5)} · ${s.distance(meters)}',
+                style: text.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+              ),
+              Text('${s.startFrom}: ${route.fromMe ? s.startMe : s.startMap}', style: text.bodySmall),
+              const SizedBox(height: 10),
+              if (left.isEmpty)
+                Text(s.routeDone, style: text.titleMedium)
+              else
+                FilledButton.icon(
+                  onPressed: () => onNavigate(left.first),
+                  icon: const Icon(Icons.navigation),
+                  label: Text(
+                    s.nextStop(left.first.place.name(state.lang)),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              Wrap(
+                children: [
+                  TextButton.icon(onPressed: onPlan, icon: const Icon(Icons.tune), label: Text(s.change)),
+                  if (route.discovered)
+                    TextButton.icon(
+                      onPressed: onAnother,
+                      icon: const Icon(Icons.casino_outlined),
+                      label: Text(s.another),
+                    ),
+                  if (missing)
+                    TextButton.icon(
+                      onPressed: () => state.addToPlan(trip, route.stops),
+                      icon: const Icon(Icons.bookmark_add_outlined),
+                      label: Text(s.addAll),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        for (final (i, step) in steps.indexed) _stop(context, route, i, step),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (left.length > 1)
+                OutlinedButton.icon(
+                  onPressed: () => onWholeRoute(left),
+                  icon: const Icon(Icons.map_outlined),
+                  label: Text(s.wholeRoute),
+                ),
+              const SizedBox(height: 10),
+              Text(s.estimates, style: text.bodySmall),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _stop(BuildContext context, TripRoute route, int i, RouteStep step) {
+    final s = state.s;
+    final scheme = Theme.of(context).colorScheme;
+    final visited = trip.visited.contains(step.place.id);
+    final time = s.duration(step.leg.minutes.ceil());
+    final distance = s.distance(step.leg.meters);
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(27, 6, 20, 0),
+          child: Row(
+            children: [
+              Icon(
+                step.leg.walking ? Icons.directions_walk : Icons.directions_transit,
+                size: 18,
+                color: scheme.onSurfaceVariant,
+              ),
+              const SizedBox(width: 24),
+              Expanded(
+                child: Text(
+                  step.leg.walking ? s.walk(time, distance) : s.transit(time, distance),
+                  style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
+                ),
+              ),
+            ],
+          ),
+        ),
+        ListTile(
+          contentPadding: const EdgeInsets.fromLTRB(16, 0, 4, 0),
+          leading: CircleAvatar(
+            backgroundColor: hexColor(visited ? visitedColor : state.catalog.categoryOf(step.sub).color),
+            foregroundColor: Colors.white,
+            child: visited
+                ? const Icon(Icons.check, size: 20)
+                : Text('${i + 1}', style: const TextStyle(fontWeight: FontWeight.w800)),
+          ),
+          title: Text(step.place.name(state.lang), maxLines: 2, overflow: TextOverflow.ellipsis),
+          subtitle: Text(
+            [
+              step.sub.name(state.lang),
+              s.visit(step.sub.minutes),
+              if (step.maybeClosed) s.maybeClosed,
+            ].join(' · '),
+          ),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconButton(
+                tooltip: visited ? s.visited : s.beenHere,
+                icon: Icon(visited ? Icons.check_circle : Icons.check_circle_outline),
+                onPressed: () => state.toggleVisited(trip, step.place),
+              ),
+              IconButton(
+                tooltip: s.remove,
+                icon: const Icon(Icons.close),
+                onPressed: () => state.setRoute(trip, route.without(step.place.id)),
+              ),
+            ],
+          ),
+          onTap: () => onOpen(step.place),
+        ),
+      ],
+    );
+  }
+}

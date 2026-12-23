@@ -13,6 +13,7 @@ class AppState extends ChangeNotifier {
     final saved = _prefs.getString('lang');
     final device = PlatformDispatcher.instance.locale.languageCode;
     lang = saved ?? (device == 'pl' ? 'pl' : 'en');
+    interests.addAll(_prefs.getStringList('interests') ?? const []);
     final raw = _prefs.getString('trips');
     if (raw == null) return;
     try {
@@ -30,6 +31,9 @@ class AppState extends ChangeNotifier {
   final Catalog catalog;
   final SharedPreferences _prefs;
   final List<Trip> trips = [];
+
+  /// Profil: podkategorie, które użytkownik lubi niezależnie od miasta.
+  final Set<String> interests = {};
   late String lang;
 
   Strings get s => Strings(lang);
@@ -40,6 +44,27 @@ class AppState extends ChangeNotifier {
     notifyListeners();
   }
 
+  void setInterests(Set<String> value) {
+    interests
+      ..clear()
+      ..addAll(value);
+    _prefs.setStringList('interests', interests.toList());
+    notifyListeners();
+  }
+
+  /// Jak często podkategoria pojawia się w planach: uczy trasy gustu użytkownika.
+  Map<String, int> get affinity {
+    final counts = <String, int>{};
+    for (final trip in trips) {
+      for (final id in trip.plan) {
+        for (final sub in catalog.place(id)?.subs ?? const <String>[]) {
+          counts[sub] = (counts[sub] ?? 0) + 1;
+        }
+      }
+    }
+    return counts;
+  }
+
   Trip createTrip(City city) {
     final now = DateTime.now();
     final trip = Trip(
@@ -47,6 +72,7 @@ class AppState extends ChangeNotifier {
       name: '${city.name(lang)} ${now.day}.${now.month.toString().padLeft(2, '0')}.${now.year}',
       cityId: city.id,
       created: now,
+      subs: interests.intersection(catalog.countsIn(city.id).keys.toSet()),
     );
     // Trafia na listę dopiero po wybraniu zainteresowań (patrz [touch]).
     return trip;
@@ -82,6 +108,16 @@ class AppState extends ChangeNotifier {
       trip.visited.add(place.id);
       trip.plan.add(place.id);
     }
+    touch(trip);
+  }
+
+  void setRoute(Trip trip, TripRoute? route) {
+    trip.route = route;
+    touch(trip);
+  }
+
+  void addToPlan(Trip trip, Iterable<String> ids) {
+    trip.plan.addAll(ids);
     touch(trip);
   }
 

@@ -10,16 +10,31 @@ import '../app_state.dart';
 import '../geojson.dart';
 import '../look.dart';
 import '../models.dart';
+import '../route_builder.dart';
+import '../route_planner.dart';
 import 'interests_screen.dart';
 import 'place_sheet.dart';
+import 'route_sheet.dart';
+import 'route_view.dart';
 
-const _mapStyle = 'https://tiles.openfreemap.org/styles/liberty';
+const _lightMap = 'https://tiles.openfreemap.org/styles/liberty';
+const _darkMap = 'https://tiles.openfreemap.org/styles/fiord';
 const _foundSource = 'found';
 const _planSource = 'plan';
 const _meSource = 'me';
+const _routeSource = 'route';
 const _clusterLayer = 'found-clusters';
 const _foundLayer = 'found-points';
 const _planLayer = 'plan-points';
+const _stopLayer = 'route-stops';
+
+/// Wysokość panelu po otwarciu, jako część ekranu.
+const _sheetSize = 0.46;
+
+/// Dalej od centrum miasta niż tyle metrów trasa nie zaczyna się od użytkownika.
+const _cityRadius = 45000.0;
+
+enum _Tab { places, plan, route }
 
 class MapScreen extends StatefulWidget {
   const MapScreen({super.key, required this.state, required this.trip});
@@ -38,7 +53,13 @@ class _MapScreenState extends State<MapScreen> {
   bool _syncing = false;
   bool _syncAgain = false;
 
-  bool _planOnly = false;
+  _Tab _tab = _Tab.places;
+  bool _searching = false;
+  bool _routing = false;
+  RouteOptions? _options;
+
+  /// Miejsca z poprzednich propozycji: „Inna trasa” ma pokazać coś nowego.
+  final Set<String> _proposed = {};
   bool _nearest = false;
   String _query = '';
   String? _category;
@@ -78,7 +99,7 @@ class _MapScreenState extends State<MapScreen> {
 
   /// Miejsca dla wybranego trybu, przed filtrem kategorii.
   List<Place> _inMode() {
-    if (!_planOnly) return _state.catalog.matching(_trip.cityId, _trip.subs);
+    if (_tab == _Tab.places) return _state.catalog.matching(_trip.cityId, _trip.subs);
     return [
       for (final id in _trip.plan)
         if (_state.catalog.place(id) case final Place p) p,
@@ -103,29 +124,50 @@ class _MapScreenState extends State<MapScreen> {
     final map = _map;
     if (map == null) return;
     _styleReady = false;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final ink = dark ? '#FFFFFF' : '#15141A';
     const empty = {'type': 'FeatureCollection', 'features': <Object>[]};
-    const label = SymbolLayerProperties(
-      textField: [Expressions.get, 'n'],
-      textFont: ['Noto Sans Regular'],
-      textSize: 12,
-      textAnchor: 'top',
-      textOffset: [0, 1],
+    SymbolLayerProperties label(double offset) => SymbolLayerProperties(
+      textField: const [Expressions.get, 'n'],
+      textFont: const ['Noto Sans Regular'],
+      textSize: 13,
+      // Gdy pod kropką nie ma miejsca, podpis przeskakuje na inną stronę.
+      textVariableAnchor: const ['top', 'bottom', 'left', 'right'],
+      textRadialOffset: offset,
+      textJustify: 'auto',
       textMaxWidth: 9,
-      textColor: '#1B1A20',
-      textHaloColor: '#FFFFFF',
-      textHaloWidth: 1.5,
+      textColor: ink,
+      textHaloColor: dark ? '#1F2536' : '#FFFFFF',
+      textHaloWidth: 1.6,
     );
     try {
       await map.addSource(
         _foundSource,
-        const GeojsonSourceProperties(data: empty, cluster: true, clusterRadius: 45, clusterMaxZoom: 14),
+        const GeojsonSourceProperties(
+          data: empty,
+          cluster: true,
+          clusterRadius: 45,
+          clusterMaxZoom: 14,
+          clusterProperties: {
+            'plan': [
+              '+',
+              ['get', 'p'],
+            ],
+          },
+        ),
       );
       await map.addSource(_planSource, const GeojsonSourceProperties(data: empty));
       await map.addCircleLayer(
         _foundSource,
         _clusterLayer,
         const CircleLayerProperties(
-          circleColor: '#2B2833',
+          // Czerwona grupa zawiera coś z planu.
+          circleColor: [
+            Expressions.caseExpression,
+            ['>', [Expressions.get, 'plan'], 0],
+            '#C2263A',
+            '#2B2833',
+          ],
           circleOpacity: 0.88,
           circleStrokeColor: '#FFFFFF',
           circleStrokeWidth: 2,
@@ -149,11 +191,27 @@ class _MapScreenState extends State<MapScreen> {
       await map.addCircleLayer(
         _foundSource,
         _foundLayer,
-        const CircleLayerProperties(
-          circleColor: [Expressions.get, 'c'],
-          circleRadius: 8,
-          circleStrokeColor: '#FFFFFF',
-          circleStrokeWidth: 2,
+        CircleLayerProperties(
+          circleColor: const [Expressions.get, 'c'],
+          circleRadius: const [
+            Expressions.caseExpression,
+            ['==', [Expressions.get, 'p'], 1],
+            10,
+            8,
+          ],
+          // Miejsca z planu mają grubą obwódkę.
+          circleStrokeColor: [
+            Expressions.caseExpression,
+            ['==', [Expressions.get, 'p'], 1],
+            ink,
+            dark ? '#1F2536' : '#FFFFFF',
+          ],
+          circleStrokeWidth: const [
+            Expressions.caseExpression,
+            ['==', [Expressions.get, 'p'], 1],
+            3,
+            2,
+          ],
         ),
         filter: [
           '!',
@@ -163,7 +221,7 @@ class _MapScreenState extends State<MapScreen> {
       await map.addSymbolLayer(
         _foundSource,
         'found-labels',
-        label,
+        label(1),
         minzoom: 15,
         filter: [
           '!',
@@ -171,23 +229,107 @@ class _MapScreenState extends State<MapScreen> {
         ],
         enableInteraction: false,
       );
-      // Miejsca z planu są większe, w ciemnej obwódce i nigdy się nie łączą w grupy.
+      const pointColor = [
+        Expressions.caseExpression,
+        ['==', [Expressions.get, 'v'], 1],
+        visitedColor,
+        [Expressions.get, 'c'],
+      ];
+      // Zakładka Plan: miejsca zawsze osobno i z nazwą.
       await map.addCircleLayer(
         _planSource,
         _planLayer,
-        const CircleLayerProperties(
-          circleColor: [
-            Expressions.caseExpression,
-            ['==', [Expressions.get, 'v'], 1],
-            '#2B8A3E',
-            [Expressions.get, 'c'],
-          ],
-          circleRadius: 11,
-          circleStrokeColor: '#15141A',
+        CircleLayerProperties(
+          circleColor: pointColor,
+          circleRadius: 10,
+          circleStrokeColor: ink,
           circleStrokeWidth: 3,
         ),
       );
-      await map.addSymbolLayer(_planSource, 'plan-labels', label, minzoom: 12, enableInteraction: false);
+      await map.addSymbolLayer(_planSource, 'plan-labels', label(1.3), enableInteraction: false);
+      // Zakładka Trasa: linia, start i numery przystanków.
+      await map.addSource(_routeSource, const GeojsonSourceProperties(data: empty));
+      await map.addLineLayer(
+        _routeSource,
+        'route-line-edge',
+        LineLayerProperties(lineColor: dark ? '#1F2536' : '#FFFFFF', lineWidth: 8, lineJoin: 'round', lineCap: 'round'),
+        filter: [
+          '==',
+          ['get', 't'],
+          'line',
+        ],
+        enableInteraction: false,
+      );
+      await map.addLineLayer(
+        _routeSource,
+        'route-line',
+        LineLayerProperties(lineColor: dark ? '#FFB4AB' : '#C2263A', lineWidth: 4, lineJoin: 'round', lineCap: 'round'),
+        filter: [
+          '==',
+          ['get', 't'],
+          'line',
+        ],
+        enableInteraction: false,
+      );
+      await map.addCircleLayer(
+        _routeSource,
+        'route-start',
+        const CircleLayerProperties(
+          circleColor: '#FFFFFF',
+          circleRadius: 6,
+          circleStrokeColor: '#C2263A',
+          circleStrokeWidth: 4,
+        ),
+        filter: [
+          '==',
+          ['get', 't'],
+          'start',
+        ],
+        enableInteraction: false,
+      );
+      await map.addCircleLayer(
+        _routeSource,
+        _stopLayer,
+        CircleLayerProperties(
+          circleColor: pointColor,
+          circleRadius: 14,
+          circleStrokeColor: ink,
+          circleStrokeWidth: 2.5,
+        ),
+        filter: [
+          '==',
+          ['get', 't'],
+          'stop',
+        ],
+      );
+      await map.addSymbolLayer(
+        _routeSource,
+        'route-numbers',
+        const SymbolLayerProperties(
+          textField: [Expressions.get, 'i'],
+          textFont: ['Noto Sans Bold'],
+          textSize: 14,
+          textColor: '#FFFFFF',
+          textAllowOverlap: true,
+        ),
+        filter: [
+          '==',
+          ['get', 't'],
+          'stop',
+        ],
+        enableInteraction: false,
+      );
+      await map.addSymbolLayer(
+        _routeSource,
+        'route-names',
+        label(1.6),
+        filter: [
+          '==',
+          ['get', 't'],
+          'stop',
+        ],
+        enableInteraction: false,
+      );
       await map.addSource(_meSource, const GeojsonSourceProperties(data: empty));
       await map.addCircleLayer(
         _meSource,
@@ -255,11 +397,21 @@ class _MapScreenState extends State<MapScreen> {
     try {
       do {
         _syncAgain = false;
-        final visible = _visible(_inMode());
-        Map<String, dynamic> geo(Iterable<Place> places) =>
-            placesGeoJson(places, _state.catalog, _trip, _state.lang);
-        await _map!.setGeoJsonSource(_foundSource, geo(visible.where((p) => !_trip.plan.contains(p.id))));
-        await _map!.setGeoJsonSource(_planSource, geo(visible.where((p) => _trip.plan.contains(p.id))));
+        Map<String, dynamic> geo(_Tab tab) => placesGeoJson(
+          _tab == tab ? _visible(_inMode()) : const <Place>[],
+          _state.catalog,
+          _trip,
+          _state.lang,
+        );
+        final route = _trip.route;
+        await _map!.setGeoJsonSource(_foundSource, geo(_Tab.places));
+        await _map!.setGeoJsonSource(_planSource, geo(_Tab.plan));
+        await _map!.setGeoJsonSource(
+          _routeSource,
+          _tab == _Tab.route && route != null && route.stops.isNotEmpty
+              ? routeGeoJson(route, _state.catalog, _trip, _state.lang)
+              : const {'type': 'FeatureCollection', 'features': <Object>[]},
+        );
       } while (_syncAgain && mounted);
     } on Object catch (e) {
       debugPrint('Punkty na mapie: $e');
@@ -275,7 +427,7 @@ class _MapScreenState extends State<MapScreen> {
       // Pole dotyku jest większe niż sama kropka, żeby łatwo było trafić palcem.
       final hits = await map.queryRenderedFeaturesInRect(
         Rect.fromCircle(center: Offset(point.x, point.y), radius: 14),
-        [_planLayer, _foundLayer, _clusterLayer],
+        [_stopLayer, _planLayer, _foundLayer, _clusterLayer],
         null,
       );
       if (!mounted || hits.isEmpty) return;
@@ -304,22 +456,30 @@ class _MapScreenState extends State<MapScreen> {
   /// Ustawia mapę tak, żeby punkt był nad panelem, a nie pod nim.
   void _fly(double lat, double lng, double zoom) {
     final shift = MediaQuery.sizeOf(context).height * 0.22;
-    final degreesPerPixel = 360 / (512 * pow(2, zoom)) * cos(lat * pi / 180);
     unawaited(
-      _map?.animateCamera(CameraUpdate.newLatLngZoom(LatLng(lat - shift * degreesPerPixel, lng), zoom)) ??
+      _map?.animateCamera(CameraUpdate.newLatLngZoom(LatLng(lat - shift * _degreesPerPixel(lat, zoom), lng), zoom)) ??
           Future<void>.value(),
     );
   }
 
-  void _fitPlan() {
-    final places = _inMode();
-    if (places.isEmpty) return;
-    if (places.length == 1) {
-      _fly(places.first.lat, places.first.lng, 14);
+  /// Pokazuje cały plan albo całą trasę nad panelem.
+  void _fit() {
+    final route = _trip.route;
+    final points = <(double, double)>[
+      if (_tab == _Tab.route && route != null) ...[
+        (route.lat, route.lng),
+        for (final id in route.stops)
+          if (_state.catalog.place(id) case final Place p) (p.lat, p.lng),
+      ] else if (_tab == _Tab.plan)
+        for (final p in _inMode()) (p.lat, p.lng),
+    ];
+    if (points.isEmpty) return;
+    if (points.length == 1) {
+      _fly(points.first.$1, points.first.$2, 14);
       return;
     }
-    final lats = places.map((p) => p.lat);
-    final lngs = places.map((p) => p.lng);
+    final lats = points.map((p) => p.$1);
+    final lngs = points.map((p) => p.$2);
     unawaited(
       _map?.animateCamera(
             CameraUpdate.newLatLngBounds(
@@ -327,19 +487,29 @@ class _MapScreenState extends State<MapScreen> {
                 southwest: LatLng(lats.reduce(min), lngs.reduce(min)),
                 northeast: LatLng(lats.reduce(max), lngs.reduce(max)),
               ),
-              left: 48,
-              top: 72,
-              right: 48,
-              bottom: MediaQuery.sizeOf(context).height * 0.4,
+              left: 56,
+              top: 56,
+              right: 56,
+              bottom: MediaQuery.sizeOf(context).height * _sheetSize,
             ),
           ) ??
           Future<void>.value(),
     );
   }
 
+  /// Punkt na środku widocznej części mapy, czyli nad panelem.
+  LatLng? _mapCentre() {
+    final camera = _map?.cameraPosition;
+    if (camera == null) return null;
+    final shift = MediaQuery.sizeOf(context).height * 0.22;
+    return LatLng(camera.target.latitude + shift * _degreesPerPixel(camera.target.latitude, camera.zoom), camera.target.longitude);
+  }
+
+  double _degreesPerPixel(double lat, double zoom) => 360 / (512 * pow(2, zoom)) * cos(lat * pi / 180);
+
   // ---------- akcje ----------
 
-  Future<bool> _locate() async {
+  Future<bool> _locate({bool quiet = false}) async {
     if (_locating) return false;
     setState(() => _locating = true);
     Position? found;
@@ -362,7 +532,7 @@ class _MapScreenState extends State<MapScreen> {
       _me = found ?? _me;
     });
     if (found == null) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_state.s.noLocation)));
+      if (!quiet) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(_state.s.noLocation)));
     } else {
       unawaited(_drawMe());
       _follow();
@@ -388,6 +558,145 @@ class _MapScreenState extends State<MapScreen> {
     _open(place);
   }
 
+  void _show(_Tab tab) {
+    _update(() {
+      _tab = tab;
+      _category = null;
+      _query = '';
+      _searching = false;
+    });
+    _fit();
+  }
+
+  Future<void> _askRoute() async {
+    final options = await showRouteSheet(
+      context,
+      state: _state,
+      planned: RouteBuilder(_state, _trip).unvisitedPlan().length,
+      last: _options,
+    );
+    if (options != null && mounted) await _makeRoute(options);
+  }
+
+  Future<void> _makeRoute(RouteOptions options, {bool another = false}) async {
+    if (_routing) return;
+    if (another) {
+      _proposed.addAll(_trip.route?.stops ?? const []);
+    } else {
+      _proposed.clear();
+    }
+    final s = _state.s;
+    final city = _state.catalog.city(_trip.cityId)!;
+    void say(String message) => ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+    double fromCity(double lat, double lng) => distanceMeters(lat, lng, city.lat, city.lng);
+
+    _options = options;
+    _update(() {
+      _tab = _Tab.route;
+      _routing = true;
+    });
+    try {
+      String? note;
+      LatLng? start;
+      if (options.fromMe) {
+        if (_me != null || await _locate(quiet: true)) {
+          final me = _me!;
+          if (fromCity(me.latitude, me.longitude) <= _cityRadius) {
+            start = LatLng(me.latitude, me.longitude);
+          } else {
+            note = s.farAway(city.name(_state.lang));
+          }
+        } else {
+          note = s.startsAtMap;
+        }
+      }
+      if (!mounted) return;
+      final here = start != null;
+      if (start == null) {
+        final centre = _mapCentre();
+        start = centre != null && fromCity(centre.latitude, centre.longitude) <= _cityRadius
+            ? centre
+            : LatLng(city.lat, city.lng);
+      }
+      final route = await RouteBuilder(_state, _trip).build(
+        RouteOptions(
+          discover: options.discover,
+          count: options.count,
+          minutes: options.minutes,
+          food: options.food,
+          fromMe: here,
+        ),
+        lat: start.latitude,
+        lng: start.longitude,
+        // Godziny otwarcia mają sens tylko wtedy, gdy użytkownik rusza teraz.
+        startAt: here ? DateTime.now() : null,
+        avoid: _proposed,
+      );
+      if (!mounted) return;
+      if (route == null) {
+        say(s.noRoute);
+        return;
+      }
+      _state.setRoute(_trip, route);
+      if (note == null && route.stops.length < options.count) note = s.fewerStops;
+      if (note != null) say(note);
+    } on Object catch (e) {
+      debugPrint('Trasa: $e');
+      if (mounted) say(s.noRoute);
+    } finally {
+      if (mounted) {
+        _update(() => _routing = false);
+        if (_sheet.isAttached) {
+          unawaited(
+            _sheet.animateTo(_sheetSize, duration: const Duration(milliseconds: 250), curve: Curves.easeOut),
+          );
+        }
+        _fit();
+      }
+    }
+  }
+
+  Future<void> _openMaps(Map<String, String> query) async {
+    final messenger = ScaffoldMessenger.of(context);
+    var ok = false;
+    try {
+      ok = await launchUrl(
+        Uri.https('www.google.com', '/maps/dir/', {'api': '1', ...query}),
+        mode: LaunchMode.externalApplication,
+      );
+    } on Object catch (e) {
+      debugPrint('Mapy Google: $e');
+    }
+    if (!ok) messenger.showSnackBar(SnackBar(content: Text(_state.s.cannotOpen)));
+  }
+
+  void _navigate(RouteStep step) {
+    final city = _state.catalog.city(_trip.cityId)!;
+    unawaited(
+      _openMaps({
+        'destination': mapsTarget(step.place, city),
+        'travelmode': step.leg.walking ? 'walking' : 'transit',
+      }),
+    );
+  }
+
+  void _wholeRoute(List<RouteStep> steps) {
+    final city = _state.catalog.city(_trip.cityId)!;
+    final route = _trip.route!;
+    // Mapy Google przyjmują do dziewięciu punktów pośrednich.
+    final shown = steps.take(10).toList();
+    unawaited(
+      _openMaps({
+        if (!route.fromMe) 'origin': '${route.lat},${route.lng}',
+        'waypoints': shown.take(shown.length - 1).map((e) => mapsTarget(e.place, city)).join('|'),
+        'destination': mapsTarget(shown.last.place, city),
+        if (shown.every((e) => e.leg.walking)) 'travelmode': 'walking',
+      }),
+    );
+  }
+
   Future<void> _rename() async {
     final name = await showDialog<String>(
       context: context,
@@ -404,6 +713,7 @@ class _MapScreenState extends State<MapScreen> {
   Widget build(BuildContext context) {
     final s = _state.s;
     final city = _state.catalog.city(_trip.cityId)!;
+    final dark = Theme.of(context).brightness == Brightness.dark;
     return Scaffold(
       resizeToAvoidBottomInset: false,
       appBar: AppBar(
@@ -419,46 +729,66 @@ class _MapScreenState extends State<MapScreen> {
           IconButton(tooltip: s.rename, icon: const Icon(Icons.edit_outlined), onPressed: _rename),
         ],
       ),
-      body: Stack(
-        children: [
-          Positioned.fill(
-            child: MapLibreMap(
-              styleString: _mapStyle,
-              initialCameraPosition: CameraPosition(target: LatLng(city.lat - 0.03, city.lng), zoom: 11),
-              onMapCreated: (controller) => _map = controller,
-              onStyleLoadedCallback: _onStyleLoaded,
-              onMapClick: _onMapClick,
-              featureTapsTriggersMapClick: true,
-              tiltGesturesEnabled: false,
-              // Informacja o źródle mapy jest stale widoczna w lewym górnym rogu.
-              attributionEnabled: false,
-              compassViewPosition: CompassViewPosition.topLeft,
-              compassViewMargins: const Point(12, 40),
-            ),
+      // Bez tego systemowy pasek nawigacji zasłaniałby listę.
+      body: SafeArea(
+        top: false,
+        child: LayoutBuilder(
+          builder: (context, box) => Stack(
+            children: [
+              Positioned.fill(
+                child: MapLibreMap(
+                  key: ValueKey(dark),
+                  styleString: dark ? _darkMap : _lightMap,
+                  initialCameraPosition: CameraPosition(target: LatLng(city.lat - 0.03, city.lng), zoom: 11),
+                  onMapCreated: (controller) {
+                    _styleReady = false;
+                    _map = controller;
+                  },
+                  onStyleLoadedCallback: _onStyleLoaded,
+                  onMapClick: _onMapClick,
+                  featureTapsTriggersMapClick: true,
+                  tiltGesturesEnabled: false,
+                  trackCameraPosition: true,
+                  // Informacja o źródle mapy jest stale widoczna tuż nad panelem.
+                  attributionEnabled: false,
+                  compassViewPosition: CompassViewPosition.topLeft,
+                  compassViewMargins: const Point(12, 12),
+                ),
+              ),
+              ListenableBuilder(
+                listenable: _sheet,
+                builder: (context, child) => Positioned(
+                  right: 6,
+                  bottom:
+                      min(_sheet.isAttached ? _sheet.size : _sheetSize, _sheetSize + 0.02) * box.maxHeight + 4,
+                  child: child!,
+                ),
+                child: _Attribution(dark: dark),
+              ),
+              Positioned(
+                right: 12,
+                top: 12,
+                child: FloatingActionButton.small(
+                  heroTag: null,
+                  tooltip: s.myLocation,
+                  onPressed: _locating ? null : _goToMe,
+                  child: _locating
+                      ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
+                      : const Icon(Icons.my_location),
+                ),
+              ),
+              DraggableScrollableSheet(
+                controller: _sheet,
+                initialChildSize: _sheetSize,
+                minChildSize: 0.16,
+                maxChildSize: 0.95,
+                snap: true,
+                snapSizes: const [_sheetSize],
+                builder: _list,
+              ),
+            ],
           ),
-          const Positioned(left: 0, top: 0, child: _Attribution()),
-          Positioned(
-            right: 12,
-            top: 12,
-            child: FloatingActionButton.small(
-              heroTag: null,
-              tooltip: s.myLocation,
-              onPressed: _locating ? null : _goToMe,
-              child: _locating
-                  ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
-                  : const Icon(Icons.my_location),
-            ),
-          ),
-          DraggableScrollableSheet(
-            controller: _sheet,
-            initialChildSize: 0.42,
-            minChildSize: 0.16,
-            maxChildSize: 0.95,
-            snap: true,
-            snapSizes: const [0.42],
-            builder: _list,
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -466,7 +796,8 @@ class _MapScreenState extends State<MapScreen> {
   Widget _list(BuildContext context, ScrollController scroll) {
     final s = _state.s;
     final scheme = Theme.of(context).colorScheme;
-    final inMode = _inMode();
+    final onRoute = _tab == _Tab.route;
+    final inMode = onRoute ? const <Place>[] : _inMode();
     final present = {for (final p in inMode) _categoryId(p)};
     final places = _visible(inMode);
     if (_nearest && _me != null) {
@@ -492,28 +823,19 @@ class _MapScreenState extends State<MapScreen> {
                 ),
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: SegmentedButton<bool>(
+                  child: SegmentedButton<_Tab>(
                     expandedInsets: EdgeInsets.zero,
                     showSelectedIcon: false,
                     segments: [
-                      ButtonSegment(value: false, icon: const Icon(Icons.explore_outlined), label: Text(s.explore)),
-                      ButtonSegment(
-                        value: true,
-                        icon: const Icon(Icons.bookmark_outline),
-                        label: Text('${s.plan} (${_trip.plan.length})'),
-                      ),
+                      ButtonSegment(value: _Tab.places, label: Text(s.explore)),
+                      ButtonSegment(value: _Tab.plan, label: Text('${s.plan} (${_trip.plan.length})')),
+                      ButtonSegment(value: _Tab.route, label: Text(s.route)),
                     ],
-                    selected: {_planOnly},
-                    onSelectionChanged: (value) {
-                      _update(() {
-                        _planOnly = value.first;
-                        _category = null;
-                      });
-                      if (_planOnly) _fitPlan();
-                    },
+                    selected: {_tab},
+                    onSelectionChanged: (value) => _show(value.first),
                   ),
                 ),
-                if (_planOnly && _trip.plan.isNotEmpty)
+                if (_tab == _Tab.plan && _trip.plan.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
                     child: Row(
@@ -526,28 +848,59 @@ class _MapScreenState extends State<MapScreen> {
                       ],
                     ),
                   ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-                  child: TextField(
-                    decoration: InputDecoration(
-                      hintText: s.search,
-                      prefixIcon: const Icon(Icons.search),
-                      border: const OutlineInputBorder(),
-                      isDense: true,
+                if (_searching && !onRoute)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                    child: TextField(
+                      autofocus: true,
+                      decoration: InputDecoration(
+                        hintText: s.search,
+                        prefixIcon: const Icon(Icons.search),
+                        suffixIcon: IconButton(
+                          tooltip: s.cancel,
+                          icon: const Icon(Icons.close),
+                          onPressed: () => _update(() {
+                            _searching = false;
+                            _query = '';
+                          }),
+                        ),
+                        border: const OutlineInputBorder(),
+                        isDense: true,
+                      ),
+                      textInputAction: TextInputAction.search,
+                      onChanged: (value) => _update(() => _query = value),
                     ),
-                    textInputAction: TextInputAction.search,
-                    onTap: () => unawaited(
-                      _sheet.animateTo(0.95, duration: const Duration(milliseconds: 250), curve: Curves.easeOut),
-                    ),
-                    onChanged: (value) => _update(() => _query = value),
                   ),
-                ),
-                SizedBox(
-                  height: 52,
+                if (!onRoute) SizedBox(
+                  height: 56,
                   child: ListView(
                     scrollDirection: Axis.horizontal,
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     children: [
+                      if (!_searching)
+                        IconButton(
+                          tooltip: s.search,
+                          icon: const Icon(Icons.search),
+                          onPressed: () {
+                            setState(() => _searching = true);
+                            unawaited(
+                              _sheet.animateTo(
+                                0.95,
+                                duration: const Duration(milliseconds: 250),
+                                curve: Curves.easeOut,
+                              ),
+                            );
+                          },
+                        ),
+                      if (_tab == _Tab.plan && _trip.plan.isNotEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: ActionChip(
+                            avatar: const Icon(Icons.route, size: 18),
+                            label: Text(s.planRoute),
+                            onPressed: _askRoute,
+                          ),
+                        ),
                       FilterChip(
                         avatar: const Icon(Icons.near_me_outlined, size: 18),
                         label: Text(s.nearest),
@@ -560,7 +913,7 @@ class _MapScreenState extends State<MapScreen> {
                           Padding(
                             padding: const EdgeInsets.only(left: 8),
                             child: FilterChip(
-                              avatar: Icon(categoryIcon(c.id), size: 18, color: hexColor(c.color)),
+                              avatar: Icon(categoryIcon(c.id), size: 18, color: accent(c.color, Theme.of(context).brightness)),
                               label: Text(c.name(_state.lang)),
                               selected: _category == c.id,
                               showCheckmark: false,
@@ -573,12 +926,25 @@ class _MapScreenState extends State<MapScreen> {
               ],
             ),
           ),
-          if (places.isEmpty)
+          if (onRoute)
+            SliverToBoxAdapter(
+              child: RouteView(
+                state: _state,
+                trip: _trip,
+                busy: _routing,
+                onPlan: _askRoute,
+                onAnother: _options == null ? _askRoute : () => _makeRoute(_options!, another: true),
+                onOpen: _openFromList,
+                onNavigate: _navigate,
+                onWholeRoute: _wholeRoute,
+              ),
+            )
+          else if (places.isEmpty)
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.all(24),
                 child: Text(
-                  _planOnly && _trip.plan.isEmpty ? s.emptyPlan : s.nothingFound,
+                  _tab == _Tab.plan && _trip.plan.isEmpty ? s.emptyPlan : s.nothingFound,
                   textAlign: TextAlign.center,
                 ),
               ),
@@ -629,7 +995,9 @@ class _MapScreenState extends State<MapScreen> {
 }
 
 class _Attribution extends StatelessWidget {
-  const _Attribution();
+  const _Attribution({required this.dark});
+
+  final bool dark;
 
   @override
   Widget build(BuildContext context) => GestureDetector(
@@ -637,11 +1005,14 @@ class _Attribution extends StatelessWidget {
       launchUrl(Uri.parse('https://www.openstreetmap.org/copyright'), mode: LaunchMode.externalApplication),
     ),
     child: Container(
-      color: const Color(0xCCFFFFFF),
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-      child: const Text(
+      decoration: BoxDecoration(
+        color: dark ? const Color(0x99000000) : const Color(0xB3FFFFFF),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      child: Text(
         'OpenFreeMap © OpenMapTiles Data from OpenStreetMap',
-        style: TextStyle(fontSize: 10, color: Color(0xFF333333)),
+        style: TextStyle(fontSize: 9, color: dark ? const Color(0xFFDDDDE6) : const Color(0xFF333333)),
       ),
     ),
   );

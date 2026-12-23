@@ -42,7 +42,10 @@ flutter run
 | `assets/data/osm/` | Miejsca z OpenStreetMap. Nie edytuj, import je nadpisuje |
 | `tools/import_osm.py` | Import z OpenStreetMap i sprawdzanie ręcznych współrzędnych |
 | `lib/screens/` | Ekrany aplikacji |
-| `lib/app_state.dart` | Podróże i ich zapis w telefonie |
+| `lib/app_state.dart` | Podróże, profil zainteresowań i ich zapis w telefonie |
+| `lib/route_planner.dart` | Algorytm wyznaczania trasy |
+| `lib/route_builder.dart` | Dobór miejsc do trasy: zainteresowania, polecane, głód |
+| `lib/opening_hours.dart` | Czytanie godzin otwarcia z OpenStreetMap |
 
 ### Nowe miasto
 
@@ -52,6 +55,13 @@ flutter run
 4. Wyślij zmiany i uruchom **Pobierz miejsca** z pustym polem: pobiorą się tylko miasta bez danych.
 
 Miejsca odświeżysz tym samym zadaniem, wpisując id miast, np. `tokyo kyoto`. Rób to najwyżej co kilka tygodni: publiczny serwer Overpass nie jest przeznaczony do częstych, dużych pobrań.
+
+## Jak działa trasa
+
+- **Z planu**: wybiera podaną liczbę nieodwiedzonych miejsc tak, żeby droga była jak najkrótsza.
+- **Odkrywaj**: waży, jak ciekawe jest miejsce (polecane, dobrze opisane, zgodne z profilem i wcześniejszymi planami), i odejmuje czas dojścia. Podobne miejsca pod rząd są mniej warte, między posiłkami jest co najmniej 2,5 godziny, a zamknięte lokale odpadają, jeśli znamy ich godziny.
+- Czas dojścia to szacunek z odległości w linii prostej, a czas wizyty to typowa wartość dla podkategorii (`MINUTES` w `tools/build_taxonomy.py`).
+- Dalej niż 45 km od centrum miasta trasa zaczyna się na środku mapy.
 
 ## Import: co trafia do aplikacji
 

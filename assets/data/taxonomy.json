@@ -17,7 +17,8 @@
       ],
       "cuisine": "~(^|;) ?(sushi|seafood|fish)( ?;|$)"
      }
-    ]
+    ],
+    "min": 50
    },
    {
     "id": "ramen",
@@ -31,7 +32,8 @@
       ],
       "cuisine": "~(^|;) ?(ramen)( ?;|$)"
      }
-    ]
+    ],
+    "min": 50
    },
    {
     "id": "noodles",
@@ -45,7 +47,8 @@
       ],
       "cuisine": "~(^|;) ?(soba|udon|noodle|naengmyeon|kalguksu)( ?;|$)"
      }
-    ]
+    ],
+    "min": 50
    },
    {
     "id": "izakaya",
@@ -59,7 +62,8 @@
       ],
       "cuisine": "~(^|;) ?(izakaya|yakitori|kushikatsu|kushiyaki)( ?;|$)"
      }
-    ]
+    ],
+    "min": 50
    },
    {
     "id": "japanese",
@@ -73,13 +77,15 @@
       ],
       "cuisine": "~(^|;) ?(japanese|tonkatsu|tempura|okonomiyaki|takoyaki|donburi|gyudon|unagi|shabu-shabu|sukiyaki|udon|monjayaki)( ?;|$)"
      }
-    ]
+    ],
+    "min": 50
    },
    {
     "id": "kyo",
     "pl": "Kuchnia kiotyjska",
     "en": "Kyoto cuisine",
-    "osm": []
+    "osm": [],
+    "min": 50
    },
    {
     "id": "korean",
@@ -93,7 +99,8 @@
       ],
       "cuisine": "~(^|;) ?(korean)( ?;|$)"
      }
-    ]
+    ],
+    "min": 50
    },
    {
     "id": "kbbq",
@@ -107,7 +114,8 @@
       ],
       "cuisine": "~(^|;) ?(barbecue|bbq|yakiniku|korean_bbq|korean_barbecue|grill)( ?;|$)"
      }
-    ]
+    ],
+    "min": 50
    },
    {
     "id": "chinese",
@@ -121,7 +129,8 @@
       ],
       "cuisine": "~(^|;) ?(chinese|dumplings?|gyoza|dim_sum|jiaozi)( ?;|$)"
      }
-    ]
+    ],
+    "min": 50
    },
    {
     "id": "asian",
@@ -135,7 +144,8 @@
       ],
       "cuisine": "~(^|;) ?(thai|vietnamese|asian|indonesian|malaysian|taiwanese|filipino|indian|nepalese|curry)( ?;|$)"
      }
-    ]
+    ],
+    "min": 50
    },
    {
     "id": "bistro",
@@ -149,7 +159,8 @@
       ],
       "cuisine": "~(^|;) ?(french|bistro|brasserie|crepe)( ?;|$)"
      }
-    ]
+    ],
+    "min": 50
    },
    {
     "id": "italian",
@@ -163,7 +174,8 @@
       ],
       "cuisine": "~(^|;) ?(pizza|italian|pasta)( ?;|$)"
      }
-    ]
+    ],
+    "min": 50
    },
    {
     "id": "burger",
@@ -177,7 +189,8 @@
       ],
       "cuisine": "~(^|;) ?(burger|american|steak_house)( ?;|$)"
      }
-    ]
+    ],
+    "min": 50
    },
    {
     "id": "middle",
@@ -191,7 +204,8 @@
       ],
       "cuisine": "~(^|;) ?(lebanese|turkish|kebab|falafel|moroccan|african|ethiopian|middle_eastern|syrian|persian)( ?;|$)"
      }
-    ]
+    ],
+    "min": 50
    },
    {
     "id": "vegan",
@@ -214,7 +228,8 @@
       ],
       "diet:vegetarian": "only"
      }
-    ]
+    ],
+    "min": 50
    },
    {
     "id": "michelin",
@@ -225,7 +240,8 @@
       "amenity": "restaurant",
       "stars": "~^[1-3]$"
      }
-    ]
+    ],
+    "min": 120
    },
    {
     "id": "street",
@@ -238,7 +254,8 @@
        "food_court"
       ]
      }
-    ]
+    ],
+    "min": 45
    },
    {
     "id": "bakery",
@@ -248,7 +265,8 @@
      {
       "shop": "bakery"
      }
-    ]
+    ],
+    "min": 10
    }
   ]
  },
@@ -266,7 +284,8 @@
      {
       "amenity": "cafe"
      }
-    ]
+    ],
+    "min": 35
    },
    {
     "id": "sweet",
@@ -287,7 +306,8 @@
       ],
       "cuisine": "~(cake|dessert|donut|pancake|waffle)"
      }
-    ]
+    ],
+    "min": 35
    },
    {
     "id": "icecream",
@@ -300,7 +320,8 @@
      {
       "shop": "ice_cream"
      }
-    ]
+    ],
+    "min": 15
    },
    {
     "id": "tea",
@@ -314,7 +335,8 @@
       "amenity": "cafe",
       "cuisine": "~(tea|bubble_tea)"
      }
-    ]
+    ],
+    "min": 35
    },
    {
     "id": "themed",
@@ -325,7 +347,8 @@
       "amenity": "cafe",
       "name": "~(メイド|[Mm]aid|猫カフェ|[Cc]at [Cc]afe|キャラクター|고양이)"
      }
-    ]
+    ],
+    "min": 50
    }
   ]
  },
@@ -347,7 +370,8 @@
       "shop": "*",
       "name": "~(アニメイト|[Aa]nimate|まんだらけ|[Mm]andarake|らしんばん|ラジオ会館)"
      }
-    ]
+    ],
+    "min": 40
    },
    {
     "id": "manga",
@@ -364,7 +388,8 @@
       "shop": "books",
       "books": "~(comic|manga)"
      }
-    ]
+    ],
+    "min": 40
    },
    {
     "id": "figures",
@@ -381,7 +406,8 @@
      {
       "shop": "toys"
      }
-    ]
+    ],
+    "min": 40
    },
    {
     "id": "games",
@@ -397,7 +423,8 @@
        "games"
       ]
      }
-    ]
+    ],
+    "min": 40
    },
    {
     "id": "ghibli",
@@ -412,7 +439,8 @@
       "name": "~(ジブリ|[Gg]hibli|どんぐり共和国)",
       "tourism": "*"
      }
-    ]
+    ],
+    "min": 40
    },
    {
     "id": "pokemon",
@@ -427,7 +455,8 @@
       "name": "~(ポケモンセンター|ポケモンストア|Pok[eé]mon|Nintendo|ニンテンドー)",
       "tourism": "*"
      }
-    ]
+    ],
+    "min": 30
    },
    {
     "id": "gundam",
@@ -442,7 +471,8 @@
       "name": "~(ガンダム|[Gg]undam|GUNDAM)",
       "tourism": "*"
      }
-    ]
+    ],
+    "min": 40
    },
    {
     "id": "jump",
@@ -457,7 +487,8 @@
       "name": "~(ジャンプショップ|[Jj]ump [Ss]hop|JUMP SHOP|NARUTO|[Nn]aruto|ONE PIECE|麦わらストア)",
       "tourism": "*"
      }
-    ]
+    ],
+    "min": 40
    },
    {
     "id": "ninja",
@@ -472,7 +503,8 @@
       "name": "~(忍者|[Nn]inja|NINJA|侍|[Ss]amurai|SAMURAI)",
       "tourism": "*"
      }
-    ]
+    ],
+    "min": 40
    },
    {
     "id": "kpop",
@@ -487,13 +519,15 @@
       "name": "~(K-?[Pp][Oo][Pp]|HYBE|SMTOWN|케이팝|KWANGYA|LINE FRIENDS|라인프렌즈)",
       "tourism": "*"
      }
-    ]
+    ],
+    "min": 40
    },
    {
     "id": "film",
     "pl": "Filmy i seriale",
     "en": "Films & series",
-    "osm": []
+    "osm": [],
+    "min": 15
    }
   ]
  },
@@ -516,13 +550,15 @@
       "man_made": "tower",
       "tower:type": "observation"
      }
-    ]
+    ],
+    "min": 30
    },
    {
     "id": "scenic",
     "pl": "Malownicze zakątki",
     "en": "Scenic spots",
-    "osm": []
+    "osm": [],
+    "min": 30
    },
    {
     "id": "bridge",
@@ -534,6 +570,7 @@
       "wikidata": "*"
      }
     ],
+    "min": 10,
     "need": "wikidata"
    },
    {
@@ -544,7 +581,8 @@
      {
       "natural": "peak"
      }
-    ]
+    ],
+    "min": 60
    }
   ]
  },
@@ -563,6 +601,7 @@
       "tourism": "attraction"
      }
     ],
+    "min": 35,
     "need": "wikidata"
    },
    {
@@ -575,6 +614,7 @@
       "religion": "buddhist"
      }
     ],
+    "min": 35,
     "need": "wikidata"
    },
    {
@@ -587,6 +627,7 @@
       "religion": "shinto"
      }
     ],
+    "min": 35,
     "need": "wikidata"
    },
    {
@@ -599,6 +640,7 @@
       "religion": "christian"
      }
     ],
+    "min": 35,
     "need": "wikidata"
    },
    {
@@ -618,6 +660,7 @@
       ]
      }
     ],
+    "min": 35,
     "need": "wikidata"
    },
    {
@@ -634,6 +677,7 @@
       ]
      }
     ],
+    "min": 75,
     "need": "wikidata"
    },
    {
@@ -651,6 +695,7 @@
       ]
      }
     ],
+    "min": 15,
     "need": "wikidata"
    },
    {
@@ -665,6 +710,7 @@
       "amenity": "grave_yard"
      }
     ],
+    "min": 30,
     "need": "wikidata"
    }
   ]
@@ -683,7 +729,8 @@
      {
       "tourism": "museum"
      }
-    ]
+    ],
+    "min": 75
    },
    {
     "id": "gallery",
@@ -693,7 +740,8 @@
      {
       "tourism": "gallery"
      }
-    ]
+    ],
+    "min": 45
    },
    {
     "id": "art",
@@ -705,6 +753,7 @@
       "name": "*"
      }
     ],
+    "min": 10,
     "need": "wikidata"
    },
    {
@@ -715,7 +764,8 @@
      {
       "amenity": "theatre"
      }
-    ]
+    ],
+    "min": 120
    },
    {
     "id": "cinema",
@@ -725,7 +775,8 @@
      {
       "amenity": "cinema"
      }
-    ]
+    ],
+    "min": 120
    },
    {
     "id": "library",
@@ -736,6 +787,7 @@
       "amenity": "library"
      }
     ],
+    "min": 20,
     "need": "wikidata"
    }
   ]
@@ -755,6 +807,7 @@
       "leisure": "park"
      }
     ],
+    "min": 45,
     "need": "wikidata"
    },
    {
@@ -767,6 +820,7 @@
       "name": "*"
      }
     ],
+    "min": 45,
     "need": "wikidata"
    },
    {
@@ -784,7 +838,8 @@
       "natural": "water",
       "wikidata": "*"
      }
-    ]
+    ],
+    "min": 45
    },
    {
     "id": "animals",
@@ -797,7 +852,8 @@
        "aquarium"
       ]
      }
-    ]
+    ],
+    "min": 120
    }
   ]
  },
@@ -818,7 +874,8 @@
      {
       "leisure": "water_park"
      }
-    ]
+    ],
+    "min": 240
    },
    {
     "id": "onsen",
@@ -831,7 +888,8 @@
      {
       "leisure": "sauna"
      }
-    ]
+    ],
+    "min": 90
    },
    {
     "id": "karaoke",
@@ -844,7 +902,8 @@
      {
       "leisure": "karaoke"
      }
-    ]
+    ],
+    "min": 90
    },
    {
     "id": "stadium",
@@ -855,6 +914,7 @@
       "leisure": "stadium"
      }
     ],
+    "min": 30,
     "need": "wikidata"
    },
    {
@@ -868,7 +928,8 @@
        "bowling_alley"
       ]
      }
-    ]
+    ],
+    "min": 75
    }
   ]
  },
@@ -886,7 +947,8 @@
      {
       "amenity": "bar"
      }
-    ]
+    ],
+    "min": 75
    },
    {
     "id": "pub",
@@ -902,7 +964,8 @@
      {
       "craft": "brewery"
      }
-    ]
+    ],
+    "min": 75
    },
    {
     "id": "club",
@@ -912,7 +975,8 @@
      {
       "amenity": "nightclub"
      }
-    ]
+    ],
+    "min": 75
    },
    {
     "id": "live",
@@ -929,7 +993,8 @@
       ],
       "live_music": "yes"
      }
-    ]
+    ],
+    "min": 75
    }
   ]
  },
@@ -950,7 +1015,8 @@
        "department_store"
       ]
      }
-    ]
+    ],
+    "min": 60
    },
    {
     "id": "souvenir",
@@ -964,7 +1030,8 @@
        "pottery"
       ]
      }
-    ]
+    ],
+    "min": 30
    },
    {
     "id": "vintage",
@@ -977,7 +1044,8 @@
        "antiques"
       ]
      }
-    ]
+    ],
+    "min": 30
    },
    {
     "id": "fashion",
@@ -991,7 +1059,8 @@
       ],
       "website": "*"
      }
-    ]
+    ],
+    "min": 30
    },
    {
     "id": "books",
@@ -1001,7 +1070,8 @@
      {
       "shop": "books"
      }
-    ]
+    ],
+    "min": 30
    },
    {
     "id": "music",
@@ -1014,7 +1084,8 @@
        "musical_instrument"
       ]
      }
-    ]
+    ],
+    "min": 30
    },
    {
     "id": "electronics",
@@ -1027,7 +1098,8 @@
        "camera"
       ]
      }
-    ]
+    ],
+    "min": 30
    }
   ]
  }

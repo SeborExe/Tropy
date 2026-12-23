@@ -121,6 +121,14 @@ CATS = [
     ]),
 ]
 
+# Ile minut zwykle zajmuje wizyta: domyslnie dla kategorii, z wyjatkami dla podkategorii.
+MINUTES = {"food": 50, "cafe": 35, "pop": 40, "views": 30, "famous": 35, "culture": 75, "nature": 45, "fun": 90,
+           "night": 75, "shop": 30}
+MINUTES_SUB = {"michelin": 120, "street": 45, "bakery": 10, "icecream": 15, "themed": 50, "pokemon": 30, "film": 15,
+               "bridge": 10, "peak": 60, "palace": 75, "monument": 15, "cemetery": 30, "gallery": 45, "art": 10,
+               "theatre": 120, "cinema": 120, "library": 20, "animals": 120, "themepark": 240, "mall": 60,
+               "escape": 75, "stadium": 30}
+
 # bbox: poludnie, zachod, polnoc, wschod
 CITIES = [
     ("tokyo", "Tokio", "Tokyo", "東京", "Japonia", "Japan", "#E0303F", (35.682, 139.745), (35.53, 139.56, 35.82, 139.92),
@@ -141,10 +149,12 @@ def main():
         rows = []
         for s in subs:
             opt = s[4] if len(s) > 4 else {}
-            rows.append({"id": s[0], "pl": s[1], "en": s[2], "osm": s[3], **opt})
+            rows.append({"id": s[0], "pl": s[1], "en": s[2], "osm": s[3],
+                         "min": MINUTES_SUB.get(s[0], MINUTES[cid]), **opt})
         cats.append({"id": cid, "pl": pl, "en": en, "color": color, "subs": rows})
     ids = [s["id"] for c in cats for s in c["subs"]]
     assert len(ids) == len(set(ids)), "powtorzone id podkategorii"
+    assert set(MINUTES_SUB) <= set(ids) and set(MINUTES) == {c["id"] for c in cats}
     cities = [{"id": i, "pl": pl, "en": en, "native": nat, "countryPl": cp, "countryEn": ce, "color": col,
                "center": list(cen), "bbox": list(bb), "tagPl": tp, "tagEn": te}
               for i, pl, en, nat, cp, ce, col, cen, bb, tp, te in CITIES]
