@@ -116,7 +116,7 @@ class City {
 class PhotoInfo {
   const PhotoInfo({required this.path, required this.by, required this.license});
 
-  /// Adres po https://upload.wikimedia.org/wikipedia/commons/, szeroki na 960 pikseli.
+  /// Ścieżka po /wikipedia/commons/, zdjęcie szerokie na 960 pikseli.
   final String path;
   final String by;
   final String license;

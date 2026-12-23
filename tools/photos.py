@@ -18,7 +18,9 @@ from html import unescape
 from import_osm import AGENT, DATA, ROOT, WIKIDATA, dist, dump, request
 
 COMMONS = "https://commons.wikimedia.org/w/api.php"
-BASE = "https://upload.wikimedia.org/wikipedia/commons/"
+# Miniatury sa na osobnym serwerze niz oryginaly. W danych jest tylko sciezka po /wikipedia/commons/.
+THUMBS = "https://thumb.wikimedia.org/wikipedia/commons/"
+ORIGINALS = "https://upload.wikimedia.org/wikipedia/commons/"
 LANGS = {"Japan": "ja", "South Korea": "ko", "China": "zh", "France": "fr", "Poland": "pl"}
 # Miasto -> plik na Commons. Zdjecia wybrane recznie, bo sa pierwszym, co widac w aplikacji.
 HEROES = json.loads((ROOT / "tools" / "heroes.json").read_text(encoding="utf-8"))
@@ -90,16 +92,21 @@ def credits(files):
         back = {n["to"]: n["from"] for n in res.get("query", {}).get("normalized", [])}
         for page in res.get("query", {}).get("pages", {}).values():
             info = (page.get("imageinfo") or [None])[0]
-            if not info or info["width"] < 500 or not info.get("thumburl", "").startswith(BASE):
+            url = (info or {}).get("thumburl", "").split("?")[0]
+            if not info or info["width"] < 500 or not url.startswith((THUMBS, ORIGINALS)):
                 continue
             meta = {k: v.get("value") for k, v in info.get("extmetadata", {}).items()}
             if not meta.get("LicenseShortName"):
                 continue
             name = back.get(page["title"], page["title"])[5:]
-            out[name] = {"img": info["thumburl"].split("?")[0][len(BASE):],
+            out[name] = {"img": url.split("/wikipedia/commons/", 1)[1],
                          "imgBy": plain(meta.get("Artist")) or "Wikimedia Commons",
                          "imgLic": plain(meta["LicenseShortName"])}
     return out
+
+
+def address(path):
+    return (THUMBS if path.startswith("thumb/") else ORIGINALS) + path
 
 
 def heroes(cities):
@@ -112,7 +119,7 @@ def heroes(cities):
         row = info.get(HEROES.get(c["id"]))
         if not row:
             continue
-        req = urllib.request.Request(BASE + row["img"], headers={"User-Agent": AGENT})
+        req = urllib.request.Request(address(row["img"]), headers={"User-Agent": AGENT})
         with urllib.request.urlopen(req, timeout=60) as r:
             (target / f"{c['id']}.jpg").write_bytes(r.read())
         known[c["id"]] = {"img": row["img"], "by": row["imgBy"], "lic": row["imgLic"]}

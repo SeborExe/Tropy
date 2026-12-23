@@ -11,7 +11,7 @@ import 'package:material_ui/material_ui.dart';
 class PhotoImage extends ImageProvider<PhotoImage> {
   const PhotoImage(this.path);
 
-  /// Adres po https://upload.wikimedia.org/wikipedia/commons/
+  /// Ścieżka po /wikipedia/commons/ na serwerach Wikimedia.
   final String path;
 
   static final _http = HttpClient()
@@ -50,7 +50,9 @@ class PhotoImage extends ImageProvider<PhotoImage> {
   static Future<Uint8List> _bytes(String path) async {
     final file = _file(path);
     if (await file.exists()) return file.readAsBytes();
-    final request = await _http.getUrl(Uri.parse('https://upload.wikimedia.org/wikipedia/commons/$path'));
+    // Miniatury są na osobnym serwerze niż oryginały.
+    final host = path.startsWith('thumb/') ? 'thumb' : 'upload';
+    final request = await _http.getUrl(Uri.parse('https://$host.wikimedia.org/wikipedia/commons/$path'));
     final response = await request.close().timeout(const Duration(seconds: 20));
     if (response.statusCode != 200) {
       await response.drain<void>();
