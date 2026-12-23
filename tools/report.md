@@ -36,3 +36,12 @@
 - **A. Blikle**: najbliższy obiekt o tej nazwie jest 4.3 km dalej, sprawdź ręcznie
 - **E. Wedel Chocolate Lounge**: najbliższy obiekt o tej nazwie jest 0.8 km dalej, sprawdź ręcznie
 - **Warsaw Uprising Mound**: najbliższy obiekt o tej nazwie jest 0.9 km dalej, sprawdź ręcznie
+
+## Osaka: 4598 miejsc z OSM
+
+- **Kuromon Market**: przesunięto o 63 m
+- **Abeno Harukas**: przesunięto o 77 m
+- **Shitenno-ji**: przesunięto o 85 m
+- **Pokémon Center Osaka**: brak w OSM pod tą nazwą, sprawdź ręcznie
+- **Tenjinbashisuji Shopping Street**: przesunięto o 94 m
+- **Nakanoshima Park**: przesunięto o 67 m
