@@ -37,7 +37,7 @@ CATS = [
         ("kbbq", "Grill i BBQ", "Grill & BBQ", cuisine("barbecue|bbq|yakiniku|korean_bbq|korean_barbecue|grill")),
         ("chinese", "Chińska i pierogi", "Chinese & dumplings", cuisine("chinese|dumplings?|gyoza|dim_sum|jiaozi|sichuan|cantonese|hunan|hot_?pot|peking_duck|shanghai|beijing|yunnan|xinjiang|mala")),
         ("asian", "Reszta Azji", "Rest of Asia", cuisine("thai|vietnamese|asian|indonesian|malaysian|taiwanese|filipino|indian|nepalese|curry")),
-        ("polish", "Kuchnia polska", "Polish", cuisine("polish|pierogi|regional") + [{"amenity": EAT, "name": "~([Bb]ar [Mm]leczny|[Pp]ierog)"}]),
+        ("polish", "Kuchnia polska", "Polish", cuisine("polish|pierogi") + [{"amenity": EAT, "name": "~([Bb]ar [Mm]leczny|[Pp]ierog)"}]),
         ("bistro", "Bistro i kuchnia francuska", "Bistros & French", cuisine("french|bistro|brasserie|crepe")),
         ("italian", "Pizza i włoska", "Pizza & Italian", cuisine("pizza|italian|pasta")),
         ("burger", "Burgery i amerykańska", "Burgers & American", cuisine("burger|american|steak_house")),

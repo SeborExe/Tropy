@@ -157,7 +157,7 @@
        "restaurant",
        "fast_food"
       ],
-      "cuisine": "~(^|;) ?(polish|pierogi|regional)( ?;|$)"
+      "cuisine": "~(^|;) ?(polish|pierogi)( ?;|$)"
      },
      {
       "amenity": [

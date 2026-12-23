@@ -245,6 +245,15 @@ def curated_query(curated, bbox):
     return "[out:json][timeout:240];\n(\n" + "\n".join(sorted(lines)) + "\n);\nout center tags;"
 
 
+def keep_known(places, target, existing):
+    """Miejsca z poprzedniego importu zostaja, dopoki sa w OSM: ktos moze je miec w planie."""
+    if not target.exists():
+        return places
+    new = {p["id"] for p in places}
+    old = json.loads(target.read_text(encoding="utf-8"))
+    return places + [p for p in old if p["id"] in existing and p["id"] not in new]
+
+
 def drop_curated_twins(places, curated):
     own = [(norm(c.get("local")), norm(c["name"]), c["lat"], c["lng"]) for c in curated]
 
@@ -313,7 +322,8 @@ def main(argv):
             mine = [c for c in curated if c["city"] == cid]
             named = request(OVERPASS, {"data": curated_query(mine, city["bbox"])})["elements"] if mine else []
             rows = check_curated(cid, curated, list(elements.values()) + named)
-            places = drop_curated_twins(collect(elements.values(), taxonomy), mine)
+            places = keep_known(collect(elements.values(), taxonomy), target, {t[0] + str(i) for t, i in elements})
+            places = drop_curated_twins(places, mine)
             add_wikidata(places + mine, own=mine)
             if not places:
                 raise RuntimeError("zero miejsc")
