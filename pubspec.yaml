@@ -1,7 +1,7 @@
 name: tropy
 description: Mapa podróży dopasowana do zainteresowań.
 publish_to: 'none'
-version: 0.5.0+1
+version: 0.6.0+1
 
 environment:
   sdk: ">=3.13.0 <4.0.0"
@@ -28,3 +28,16 @@ flutter:
   assets:
     - assets/data/
     - assets/data/osm/
+    - assets/photos/
+  fonts:
+    - family: Figtree
+      fonts:
+        - asset: assets/fonts/Figtree_400Regular.ttf
+        - asset: assets/fonts/Figtree_500Medium.ttf
+          weight: 500
+        - asset: assets/fonts/Figtree_600SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Figtree_700Bold.ttf
+          weight: 700
+        - asset: assets/fonts/Figtree_800ExtraBold.ttf
+          weight: 800

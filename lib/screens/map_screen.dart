@@ -16,6 +16,7 @@ import '../street_router.dart';
 import 'account.dart';
 import 'interests_screen.dart';
 import 'place_sheet.dart';
+import 'place_thumb.dart';
 import 'route_sheet.dart';
 import 'route_view.dart';
 import 'share.dart';
@@ -178,7 +179,7 @@ class _MapScreenState extends State<MapScreen> {
           circleColor: [
             Expressions.caseExpression,
             ['>', [Expressions.get, 'plan'], 0],
-            '#C2263A',
+            '#D92638',
             '#2B2833',
           ],
           circleOpacity: 0.88,
@@ -266,7 +267,7 @@ class _MapScreenState extends State<MapScreen> {
       await map.addLineLayer(
         _routeSource,
         'route-hop',
-        LineLayerProperties(lineColor: dark ? '#FFB4AB' : '#C2263A', lineWidth: 2.5, lineOpacity: 0.75, lineJoin: 'round'),
+        LineLayerProperties(lineColor: dark ? '#FFB4AB' : '#D92638', lineWidth: 2.5, lineOpacity: 0.75, lineJoin: 'round'),
         filter: [
           '==',
           ['get', 't'],
@@ -288,7 +289,7 @@ class _MapScreenState extends State<MapScreen> {
       await map.addLineLayer(
         _routeSource,
         'route-line',
-        LineLayerProperties(lineColor: dark ? '#FFB4AB' : '#C2263A', lineWidth: 4, lineJoin: 'round', lineCap: 'round'),
+        LineLayerProperties(lineColor: dark ? '#FFB4AB' : '#D92638', lineWidth: 4, lineJoin: 'round', lineCap: 'round'),
         filter: [
           '==',
           ['get', 't'],
@@ -302,7 +303,7 @@ class _MapScreenState extends State<MapScreen> {
         const CircleLayerProperties(
           circleColor: '#FFFFFF',
           circleRadius: 6,
-          circleStrokeColor: '#C2263A',
+          circleStrokeColor: '#D92638',
           circleStrokeWidth: 4,
         ),
         filter: [
@@ -918,7 +919,7 @@ class _MapScreenState extends State<MapScreen> {
                   decoration: BoxDecoration(color: scheme.outlineVariant, borderRadius: BorderRadius.circular(2)),
                 ),
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
                   child: SegmentedButton<_Tab>(
                     expandedInsets: EdgeInsets.zero,
                     showSelectedIcon: false,
@@ -960,7 +961,6 @@ class _MapScreenState extends State<MapScreen> {
                             _query = '';
                           }),
                         ),
-                        border: const OutlineInputBorder(),
                         isDense: true,
                       ),
                       textInputAction: TextInputAction.search,
@@ -1088,30 +1088,65 @@ class _MapScreenState extends State<MapScreen> {
     final visited = _trip.visited.contains(place.id);
     final distance = _distance(place);
     final rating = _state.rating(place.id);
-    return ListTile(
+    final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurfaceVariant;
+    return InkWell(
       key: ValueKey(place.id),
-      leading: CircleAvatar(
-        backgroundColor: hexColor(category.color),
-        foregroundColor: Colors.white,
-        child: Icon(visited ? Icons.check : categoryIcon(category.id), size: 20),
-      ),
-      title: Text(place.name(_state.lang), maxLines: 2, overflow: TextOverflow.ellipsis),
-      subtitle: Text(
-        [
-          if (rating != null) '★ ${s.decimal(rating.average)} (${rating.count})',
-          sub.name(_state.lang),
-          if (place.curated) s.ourPick,
-          if (distance != null) s.distance(distance),
-        ].join(' · '),
-      ),
-      trailing: IconButton(
-        tooltip: planned ? s.inPlan : s.addToPlan,
-        isSelected: planned,
-        icon: const Icon(Icons.bookmark_add_outlined),
-        selectedIcon: const Icon(Icons.bookmark),
-        onPressed: () => _state.togglePlan(_trip, place),
-      ),
       onTap: () => _openFromList(place),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 8, 8, 8),
+        child: Row(
+          children: [
+            PlaceThumb(place: place, category: category, visited: visited),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    place.name(_state.lang),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.titleMedium?.copyWith(height: 1.25),
+                  ),
+                  const SizedBox(height: 3),
+                  DefaultTextStyle.merge(
+                    style: theme.textTheme.bodyMedium?.copyWith(color: muted, height: 1.3),
+                    child: Wrap(
+                      spacing: 8,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        if (rating != null) RatingLabel(s.decimal(rating.average), rating.count),
+                        Text([sub.name(_state.lang), if (distance != null) s.distance(distance)].join(' · ')),
+                        if (place.curated)
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.verified, size: 15, color: theme.colorScheme.primary),
+                              const SizedBox(width: 3),
+                              Text(
+                                s.ourPick,
+                                style: TextStyle(color: theme.colorScheme.primary, fontWeight: FontWeight.w600),
+                              ),
+                            ],
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            IconButton(
+              tooltip: planned ? s.inPlan : s.addToPlan,
+              isSelected: planned,
+              color: planned ? theme.colorScheme.primary : muted,
+              icon: const Icon(Icons.bookmark_add_outlined),
+              selectedIcon: Icon(Icons.bookmark, color: theme.colorScheme.primary),
+              onPressed: () => _state.togglePlan(_trip, place),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

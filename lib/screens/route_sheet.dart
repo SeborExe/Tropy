@@ -81,7 +81,7 @@ class _RouteFormState extends State<RouteForm> {
       child: Row(
         children: [
           Expanded(child: Text(value, style: text.titleSmall)),
-          if (note != null) Text(note, style: text.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+          if (note != null) Text(note, style: text.titleMedium),
         ],
       ),
     );
@@ -90,7 +90,7 @@ class _RouteFormState extends State<RouteForm> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(s.planRoute, style: text.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+          Text(s.planRoute, style: text.headlineSmall),
           const SizedBox(height: 14),
           SegmentedButton<bool>(
             showSelectedIcon: false,

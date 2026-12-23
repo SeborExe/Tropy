@@ -80,7 +80,7 @@ class RouteView extends StatelessWidget {
             children: [
               Text(
                 '${s.places(steps.length)} · ${s.visit((minutes / 5).round() * 5)} · ${s.distance(meters)}',
-                style: text.titleMedium?.copyWith(fontWeight: FontWeight.w800),
+                style: text.titleMedium,
               ),
               Text('${s.startFrom}: ${route.fromMe ? s.startMe : route.startName ?? s.startChosen}', style: text.bodySmall),
               const SizedBox(height: 10),
@@ -166,15 +166,18 @@ class RouteView extends StatelessWidget {
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(27, 6, 20, 0),
+          padding: const EdgeInsets.fromLTRB(35, 0, 20, 0),
           child: Row(
             children: [
+              // Pionowa kreska łączy kolejne przystanki.
+              Container(width: 2, height: 26, color: scheme.outlineVariant),
+              const SizedBox(width: 22),
               Icon(
                 step.leg.walking ? Icons.directions_walk : Icons.directions_transit,
                 size: 18,
                 color: scheme.onSurfaceVariant,
               ),
-              const SizedBox(width: 24),
+              const SizedBox(width: 8),
               Expanded(
                 child: Text(
                   step.leg.walking ? s.walk(time, distance) : s.transit(time, distance),
@@ -193,7 +196,12 @@ class RouteView extends StatelessWidget {
                 ? const Icon(Icons.check, size: 20)
                 : Text('${i + 1}', style: const TextStyle(fontWeight: FontWeight.w800)),
           ),
-          title: Text(step.place.name(state.lang), maxLines: 2, overflow: TextOverflow.ellipsis),
+          title: Text(
+            step.place.name(state.lang),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
           subtitle: Text(
             [
               step.sub.name(state.lang),

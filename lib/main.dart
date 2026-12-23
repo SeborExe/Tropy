@@ -10,6 +10,7 @@ import 'backend.dart';
 import 'catalog.dart';
 import 'config.dart';
 import 'look.dart';
+import 'photo.dart';
 import 'screens/home_screen.dart';
 import 'strings.dart';
 
@@ -17,7 +18,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   try {
     // Serwer map prosi, żeby aplikacje się przedstawiały.
-    await setHttpHeaders({'User-Agent': 'Tropy/0.5 (Android)'});
+    await setHttpHeaders({'User-Agent': 'Tropy/0.6 (Android)'});
   } on Object catch (e) {
     debugPrint('User-Agent: $e');
   }
@@ -32,9 +33,22 @@ Future<AppState> _load() async {
     // Bez serwera aplikacja działa dalej, tylko bez ocen.
     debugPrint('Supabase: $e');
   }
-  final state = AppState(await Catalog.load(), await SharedPreferences.getInstance(), backend);
+  final state = AppState(await Catalog.load(all: false), await SharedPreferences.getInstance(), backend);
   unawaited(state.cloud.restore());
+  unawaited(PhotoImage.prune());
+  unawaited(_warmUp(state));
   return state;
+}
+
+/// Miasta z zapisanych podróży wczytują się w tle: otwierają się od razu, a trasy znają gust z planów.
+Future<void> _warmUp(AppState state) async {
+  for (final id in {for (final trip in state.trips) trip.cityId}) {
+    try {
+      await state.catalog.open(id);
+    } on Object catch (e) {
+      debugPrint('Dane miasta: $e');
+    }
+  }
 }
 
 class TropyApp extends StatelessWidget {

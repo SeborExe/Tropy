@@ -115,9 +115,18 @@ def heroes(cities):
         req = urllib.request.Request(BASE + row["img"], headers={"User-Agent": AGENT})
         with urllib.request.urlopen(req, timeout=60) as r:
             (target / f"{c['id']}.jpg").write_bytes(r.read())
-        known[c["id"]] = {"by": row["imgBy"], "lic": row["imgLic"], "file": HEROES[c["id"]]}
+        known[c["id"]] = {"img": row["img"], "by": row["imgBy"], "lic": row["imgLic"]}
         time.sleep(1)
     path.write_text(json.dumps(known, ensure_ascii=False, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+
+
+def count():
+    """Liczba miejsc w miastach: aplikacja pokazuje ja, zanim wczyta same miejsca."""
+    total = {c["id"]: len(json.loads((DATA / "osm" / f"{c['id']}.json").read_text(encoding="utf-8")))
+             for c in json.loads((DATA / "cities.json").read_text(encoding="utf-8"))}
+    for c in json.loads((DATA / "curated.json").read_text(encoding="utf-8")):
+        total[c["city"]] += 1
+    (DATA / "counts.json").write_text(json.dumps(total, indent=1) + "\n", encoding="utf-8")
 
 
 def main(argv):
@@ -141,6 +150,7 @@ def main(argv):
         dump(DATA / "curated.json", curated)
         print(city["pl"], "zdjęcia:", sum("img" in p for p in osm), "z OSM,", sum("img" in p for p in mine), "z", len(mine), "polecanych", flush=True)
     heroes(cities)
+    count()
 
 
 if __name__ == "__main__":

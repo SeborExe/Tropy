@@ -2,10 +2,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app_state.dart';
 import '../cloud.dart';
+import '../look.dart';
 import '../models.dart';
 import 'account.dart';
-
-const _gold = Color(0xFFE8A400);
 
 class Stars extends StatelessWidget {
   const Stars(this.value, {super.key, this.size = 18});
@@ -26,7 +25,7 @@ class Stars extends StatelessWidget {
                 ? Icons.star_half
                 : Icons.star_border,
             size: size,
-            color: _gold,
+            color: gold,
           ),
       ],
     ),
@@ -147,12 +146,12 @@ class _ReviewSectionState extends State<ReviewSection> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const Divider(),
-          Text(s.ratings, style: text.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+          Text(s.ratings, style: text.titleMedium),
           const SizedBox(height: 8),
           if (rating != null)
             Row(
               children: [
-                Text(s.decimal(rating.average), style: text.headlineMedium?.copyWith(fontWeight: FontWeight.w800)),
+                Text(s.decimal(rating.average), style: text.headlineMedium),
                 const SizedBox(width: 12),
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -307,7 +306,7 @@ class _ReviewFormState extends State<ReviewForm> {
         children: [
           Text(
             widget.place.name(widget.state.lang),
-            style: text.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+            style: text.titleLarge,
           ),
           const SizedBox(height: 8),
           Row(
@@ -317,7 +316,7 @@ class _ReviewFormState extends State<ReviewForm> {
                 IconButton(
                   tooltip: s.starsOf(i),
                   iconSize: 40,
-                  color: _gold,
+                  color: gold,
                   icon: Icon(i <= _stars ? Icons.star : Icons.star_border),
                   onPressed: () => setState(() => _stars = i),
                 ),
@@ -345,7 +344,7 @@ class _ReviewFormState extends State<ReviewForm> {
             minLines: 2,
             maxLines: 6,
             textCapitalization: TextCapitalization.sentences,
-            decoration: InputDecoration(labelText: s.opinion, border: const OutlineInputBorder()),
+            decoration: InputDecoration(labelText: s.opinion),
           ),
           if (_error != null) Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
           const SizedBox(height: 8),

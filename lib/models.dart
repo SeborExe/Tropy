@@ -104,6 +104,31 @@ class City {
   String name(String lang) => lang == 'pl' ? pl : en;
   String country(String lang) => lang == 'pl' ? countryPl : countryEn;
   String tag(String lang) => lang == 'pl' ? tagPl : tagEn;
+
+  /// Szuka po nazwie miasta i kraju w obu językach.
+  bool matches(String query) {
+    final q = query.trim().toLowerCase();
+    return [pl, en, native, countryPl, countryEn].any((name) => name.toLowerCase().contains(q));
+  }
+}
+
+/// Zdjęcie z Wikimedia Commons z podpisem, którego wymaga licencja.
+class PhotoInfo {
+  const PhotoInfo({required this.path, required this.by, required this.license});
+
+  /// Adres po https://upload.wikimedia.org/wikipedia/commons/, szeroki na 960 pikseli.
+  final String path;
+  final String by;
+  final String license;
+
+  /// Mała wersja do list. Zdjęcia węższe niż 960 pikseli mają tylko oryginał.
+  String get small => path.replaceFirst('/960px-', '/330px-');
+
+  /// Strona zdjęcia: autor, licencja i oryginał.
+  Uri get page {
+    final parts = path.split('/');
+    return Uri.parse('https://commons.wikimedia.org/wiki/File:${parts.first == 'thumb' ? parts[3] : parts.last}');
+  }
 }
 
 class Place {
@@ -128,6 +153,7 @@ class Place {
     this.phone,
     this.wikiPl,
     this.wikiEn,
+    this.photo,
   });
 
   factory Place.fromJson(Map<String, dynamic> json, {required bool curated}) => Place(
@@ -149,6 +175,9 @@ class Place {
     hours: json['hours'] as String?,
     web: json['web'] as String?,
     phone: json['phone'] as String?,
+    photo: json['img'] == null
+        ? null
+        : PhotoInfo(path: json['img'] as String, by: json['imgBy'] as String, license: json['imgLic'] as String),
     wikiPl: json['wikiPl'] as String?,
     wikiEn: json['wikiEn'] as String?,
   );
@@ -175,6 +204,7 @@ class Place {
   final String? hours;
   final String? web;
   final String? phone;
+  final PhotoInfo? photo;
   final String? wikiPl;
   final String? wikiEn;
 

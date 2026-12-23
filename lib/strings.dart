@@ -14,6 +14,15 @@ class Strings {
     'Pick a city and what you love. We show you the places, you turn them into a plan.',
   );
   String get myTrips => _t('Moje podróże', 'My trips');
+  String get searchCity => _t('Szukaj miasta lub kraju', 'Search city or country');
+  String get noCity => _t('Tego miasta jeszcze nie mamy.', 'We don’t have that city yet.');
+  String get noPlanYet => _t('Plan jest jeszcze pusty', 'No plan yet');
+  String get more => _t('Więcej', 'More');
+  String get language => _t('Język', 'Language');
+  String get sources => _t('Źródła i licencje', 'Sources and licences');
+  String get coverPhotos => _t('Okładki miast', 'City covers');
+  String get licenses => _t('Licencje oprogramowania', 'Software licences');
+  String photoBy(String by, String license) => _t('Fot. $by, $license', 'Photo: $by, $license');
   String get interests => _t('Co Cię interesuje?', 'What are you into?');
   String get pickSome => _t('Zaznacz coś, co lubisz', 'Pick something you like');
   String showOnMap(int n) => _t('Pokaż na mapie: ${places(n)}', 'Show on map: ${places(n)}');
@@ -33,7 +42,6 @@ class Strings {
   String get beenHere => _t('Byłem tutaj', 'I’ve been here');
   String get visited => _t('Odwiedzone', 'Visited');
   String get navigate => _t('Nawiguj', 'Directions');
-  String get tip => _t('Wskazówka', 'Tip');
   String get website => _t('Strona internetowa', 'Website');
   String get ourPick => _t('Polecane', 'Our pick');
   String get unverified => _t(
@@ -62,8 +70,8 @@ class Strings {
   String get cannotOpen => _t('Nie udało się otworzyć linku.', 'Couldn’t open the link.');
   String get dataFailed => _t('Nie udało się wczytać danych aplikacji.', 'Couldn’t load the app data.');
   String get credits => _t(
-    'Mapa: OpenFreeMap © OpenMapTiles. Dane: © autorzy OpenStreetMap (ODbL). Krótkie opisy: Wikidane (CC0).',
-    'Map: OpenFreeMap © OpenMapTiles. Data: © OpenStreetMap contributors (ODbL). Short descriptions: Wikidata (CC0).',
+    'Mapa: OpenFreeMap © OpenMapTiles. Dane: © autorzy OpenStreetMap (ODbL). Krótkie opisy: Wikidane (CC0). Zdjęcia: Wikimedia Commons, autor jest podpisany przy każdym zdjęciu.',
+    'Map: OpenFreeMap © OpenMapTiles. Data: © OpenStreetMap contributors (ODbL). Short descriptions: Wikidata (CC0). Photos: Wikimedia Commons, credited on each photo.',
   );
 
   // Profil

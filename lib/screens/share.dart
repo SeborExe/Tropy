@@ -63,7 +63,7 @@ class _ShareSheetState extends State<ShareSheet> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(s.shareTrip, style: text.headlineSmall?.copyWith(fontWeight: FontWeight.w800)),
+            Text(s.shareTrip, style: text.headlineSmall),
             const SizedBox(height: 8),
             Text(s.shareHow),
             if (widget.trip.members.length > 1) ...[
