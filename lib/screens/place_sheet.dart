@@ -151,7 +151,7 @@ class PlaceDetails extends StatelessWidget {
           const SizedBox(height: 8),
           if (place.address case final String address) _row(Icons.place_outlined, address),
           if (place.hours case final String hours)
-            _row(Icons.schedule, hours.replaceAll(';', '\n').replaceAll('\n ', '\n'), note: s.checkHours),
+            _row(Icons.schedule, s.hours(hours), note: s.checkHours),
           if (phone != null)
             _row(Icons.phone_outlined, phone, onTap: () => _launch(context, Uri(scheme: 'tel', path: phone))),
           if (web != null) _row(Icons.public, s.website, note: Uri.tryParse(web)?.host, onTap: () => _open(context, web)),

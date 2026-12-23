@@ -133,7 +133,10 @@ def https(url):
 def address(t):
     if t.get("addr:full"):
         return t["addr:full"]
-    street = " ".join(x for x in (t.get("addr:housenumber"), t.get("addr:street")) if x)
+    pair = (t.get("addr:housenumber"), t.get("addr:street"))
+    if re.fullmatch(r"\d\d-\d{3}", t.get("addr:postcode", "")) or t.get("addr:country") == "PL":
+        pair = pair[::-1]   # po polsku numer jest za ulica
+    street = " ".join(x for x in pair if x)
     parts = [street or None, t.get("addr:neighbourhood") or t.get("addr:quarter"), t.get("addr:suburb"), t.get("addr:city")]
     return ", ".join(p for p in parts if p) or None
 

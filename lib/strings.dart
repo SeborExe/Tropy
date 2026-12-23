@@ -48,6 +48,26 @@ class Strings {
     'Położenie tego miejsca jest przybliżone.',
     'The location of this place is approximate.',
   );
+  static const _days = {
+    'Mo': 'Pn', 'Tu': 'Wt', 'We': 'Śr', 'Th': 'Czw', 'Fr': 'Pt', 'Sa': 'Sob', 'Su': 'Nd', //
+    'Jan': 'sty', 'Feb': 'lut', 'Mar': 'mar', 'Apr': 'kwi', 'May': 'maj', 'Jun': 'cze', //
+    'Jul': 'lip', 'Aug': 'sie', 'Sep': 'wrz', 'Oct': 'paź', 'Nov': 'lis', 'Dec': 'gru', //
+    'PH': 'święta', 'off': 'zamknięte', 'closed': 'zamknięte',
+    'sunrise': 'wschód słońca', 'sunset': 'zachód słońca',
+  };
+  static final _dayWord = RegExp(r'\b(' + _days.keys.join('|') + r')\b');
+
+  /// Zapis godzin z OpenStreetMap w czytelnej postaci, każda reguła w osobnym wierszu.
+  String hours(String raw) {
+    if (raw.trim() == '24/7') return _t('Całą dobę', 'Open 24 hours');
+    final lines = raw.split(RegExp(r'\s*(?:;|\|\|)\s*')).where((line) => line.isNotEmpty).join('\n');
+    final spaced = lines.replaceAllMapped(RegExp(r',(?=\S)'), (_) => ', ').replaceAll('-', '–');
+    return spaced.replaceAllMapped(
+      _dayWord,
+      (m) => lang == 'pl' ? _days[m[1]]! : (const {'PH': 'holidays', 'off': 'closed'}[m[1]] ?? m[1]!),
+    );
+  }
+
   String get checkHours => _t(
     'Godziny pochodzą z OpenStreetMap i mogą być nieaktualne.',
     'Opening hours come from OpenStreetMap and may be out of date.',

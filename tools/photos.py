@@ -15,7 +15,7 @@ import urllib.parse
 import urllib.request
 from html import unescape
 
-from import_osm import AGENT, DATA, ROOT, WIKIDATA, dist, dump, request
+from import_osm import AGENT, DATA, ROOT, WIKIDATA, borrow, dist, dump, request
 
 COMMONS = "https://commons.wikimedia.org/w/api.php"
 # Miniatury sa na osobnym serwerze niz oryginaly. W danych jest tylko sciezka po /wikipedia/commons/.
@@ -57,14 +57,15 @@ def by_title(places):
 def entities(ids):
     found = {}
     for part in chunks(sorted(ids)):
-        res = api(WIKIDATA, action="wbgetentities", ids="|".join(part), props="claims")
+        res = api(WIKIDATA, action="wbgetentities", ids="|".join(part), props="claims|sitelinks")
         for qid, e in res.get("entities", {}).items():
             def values(prop):
                 for c in e.get("claims", {}).get(prop, []):
                     if c.get("rank") != "deprecated" and "datavalue" in c["mainsnak"]:
                         yield c["mainsnak"]["datavalue"]["value"]
             at = next(values("P625"), None)
-            found[qid] = {"file": next((v for v in values("P18") if re.search(r"\.(jpe?g|png|webp)$", v, re.I)), None),
+            found[qid] = {"fame": len(e.get("sitelinks", {})),
+                          "file": next((v for v in values("P18") if re.search(r"\.(jpe?g|png|webp)$", v, re.I)), None),
                           "at": (at["latitude"], at["longitude"]) if at else None,
                           "station": any(v.get("id") in STATIONS for v in values("P31"))}
     return found
@@ -81,6 +82,19 @@ def search(places, lang):
         good = [(dist(p["lat"], p["lng"], *e["at"]), qid) for qid, e in entities(ids).items() if e["file"] and e["at"] and not e["station"]]
         if good and min(good)[0] < 1200:
             p["wikidata"] = min(good)[1]
+
+
+def drop_twins(osm, mine):
+    """Usuwa z OSM miejsca, ktore mamy opisane recznie, a ich adres i godziny dopisuje do opisu."""
+    own = {p["wikidata"]: p for p in mine if p.get("wikidata")}
+    left = []
+    for p in osm:
+        c = own.get(p.get("wikidata"))
+        if c and dist(c["lat"], c["lng"], p["lat"], p["lng"]) < 1500:
+            borrow(c, [p])
+        else:
+            left.append(p)
+    return left
 
 
 def plain(html):
@@ -154,12 +168,18 @@ def main(argv):
         search([p for p in mine if not info.get(p.get("wikidata"), {}).get("file")], LANGS[city["countryEn"]])
         info.update(entities({p["wikidata"] for p in mine if p.get("wikidata") and p["wikidata"] not in info}))
         photo = credits({e["file"] for e in info.values() if e["file"]})
-        for p in places:
+        osm = drop_twins(osm, mine)
+        for p in mine + osm:
+            fame = (info.get(p.get("wikidata")) or {}).get("fame")
+            if fame:
+                p["fame"] = fame
             got = photo.get((info.get(p.get("wikidata")) or {}).get("file"))
             for k in ("img", "imgBy", "imgLic"):
                 p.pop(k, None)
             if got and p["id"] not in SKIP:
                 p.update(got)
+        # Na liscie najpierw znane miejsca, potem najlepiej opisane.
+        osm.sort(key=lambda p: (-p.get("fame", 0), -p["score"], p["id"]))
         dump(path, osm)
         dump(DATA / "curated.json", curated)
         print(city["pl"], "zdjęcia:", sum("img" in p for p in osm), "z OSM,", sum("img" in p for p in mine), "z", len(mine), "polecanych", flush=True)

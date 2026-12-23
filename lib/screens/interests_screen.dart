@@ -50,7 +50,7 @@ class _InterestsScreenState extends State<InterestsScreen> {
             fit: StackFit.expand,
             children: [
               CityPhoto(city.id, color: hexColor(city.color)),
-              const PhotoShade(),
+              const PhotoShade(strong: true),
               Padding(
                 padding: const EdgeInsets.fromLTRB(18, 18, 18, 14),
                 child: Column(

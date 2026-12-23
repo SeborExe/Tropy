@@ -71,6 +71,12 @@ void main() {
     expect(catalog.matchesQuery(ichiran, 'sushi'), isFalse);
   });
 
+  test('godziny otwarcia po polsku i angielsku', () {
+    expect(const Strings('pl').hours('Tu,We,Fr-Su 11:00-19:00; Mo,PH off'), 'Wt, Śr, Pt–Nd 11:00–19:00\nPn, święta zamknięte');
+    expect(const Strings('en').hours('Mo-Fr 09:00-17:00 || Sa off'), 'Mo–Fr 09:00–17:00\nSa closed');
+    expect(const Strings('pl').hours('24/7'), 'Całą dobę');
+  });
+
   test('polska odmiana', () {
     const s = Strings('pl');
     expect([1, 2, 5, 12, 22, 25, 112].map(s.places), [

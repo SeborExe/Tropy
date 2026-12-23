@@ -143,6 +143,7 @@ class Place {
     this.local,
     this.namePl,
     this.score = 0,
+    this.fame = 0,
     this.descPl,
     this.descEn,
     this.tipPl,
@@ -167,6 +168,7 @@ class Place {
     local: json['local'] as String?,
     namePl: json['namePl'] as String?,
     score: (json['score'] as num?)?.toInt() ?? 0,
+    fame: (json['fame'] as num?)?.toInt() ?? 0,
     descPl: json['descPl'] as String?,
     descEn: json['descEn'] as String?,
     tipPl: json['tipPl'] as String?,
@@ -195,7 +197,11 @@ class Place {
   final bool verified;
   final String? local;
   final String? namePl;
+  /// Jak kompletny jest opis w OpenStreetMap.
   final int score;
+
+  /// Liczba stron o tym miejscu w różnych Wikipediach.
+  final int fame;
   final String? descPl;
   final String? descEn;
   final String? tipPl;

@@ -97,15 +97,17 @@ class PhotoImage extends ImageProvider<PhotoImage> {
 
 /// Zdjęcie, które łagodnie się pojawia. Do tego czasu, i gdy się nie uda, widać [fallback].
 class Photo extends StatelessWidget {
-  const Photo(this.image, {super.key, required this.fallback});
+  const Photo(this.image, {super.key, required this.fallback, this.alignment = Alignment.center});
 
   final ImageProvider image;
   final Widget fallback;
+  final Alignment alignment;
 
   @override
   Widget build(BuildContext context) => Image(
     image: image,
     fit: BoxFit.cover,
+    alignment: alignment,
     width: double.infinity,
     height: double.infinity,
     excludeFromSemantics: true,
@@ -128,6 +130,9 @@ class Photo extends StatelessWidget {
 
 /// Okładka miasta: jest w aplikacji, więc działa bez internetu.
 class CityPhoto extends StatelessWidget {
+  /// Najważniejsza część zdjęcia, gdy nie jest na środku.
+  static const _focus = {'shanghai': Alignment(-0.62, 0), 'incheon': Alignment(0.35, 0)};
+
   const CityPhoto(this.cityId, {super.key, required this.color});
 
   final String cityId;
@@ -137,21 +142,27 @@ class CityPhoto extends StatelessWidget {
   Widget build(BuildContext context) => Photo(
     AssetImage('assets/photos/$cityId.jpg'),
     fallback: ColoredBox(color: color),
+    alignment: _focus[cityId] ?? Alignment.center,
   );
 }
 
 /// Przyciemnienie dołu zdjęcia, żeby biały tekst był czytelny.
 class PhotoShade extends StatelessWidget {
-  const PhotoShade({super.key});
+  const PhotoShade({super.key, this.strong = false});
+
+  /// Mocniejsze pod kilkoma wierszami tekstu.
+  final bool strong;
 
   @override
-  Widget build(BuildContext context) => const DecoratedBox(
+  Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
       gradient: LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
-        colors: [Color(0x1A000000), Color(0x26000000), Color(0xD9000000)],
-        stops: [0, 0.35, 1],
+        colors: strong
+            ? const [Color(0x1A000000), Color(0x73000000), Color(0xE6000000)]
+            : const [Color(0x1A000000), Color(0x26000000), Color(0xD9000000)],
+        stops: const [0, 0.35, 1],
       ),
     ),
   );
