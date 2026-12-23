@@ -22,6 +22,10 @@ COMMONS = "https://commons.wikimedia.org/w/api.php"
 THUMBS = "https://thumb.wikimedia.org/wikipedia/commons/"
 ORIGINALS = "https://upload.wikimedia.org/wikipedia/commons/"
 LANGS = {"Japan": "ja", "South Korea": "ko", "China": "zh", "France": "fr", "Poland": "pl"}
+# Szukanie po nazwie lubi trafiac na stacje metra nazwane od miejsca.
+STATIONS = {"Q928830", "Q55488", "Q22808403", "Q55678", "Q2175765", "Q4663385", "Q22808404", "Q1793804"}
+# Reczne miejsca, ktorych zdjecie jest mylace: mapa, archiwalne wnetrze fabryki, przystanek.
+SKIP = {"c:t23", "c:t29", "c:p4", "c:i12", "c:j23", "c:w13", "c:w14"}
 # Miasto -> plik na Commons. Zdjecia wybrane recznie, bo sa pierwszym, co widac w aplikacji.
 HEROES = json.loads((ROOT / "tools" / "heroes.json").read_text(encoding="utf-8"))
 
@@ -61,7 +65,8 @@ def entities(ids):
                         yield c["mainsnak"]["datavalue"]["value"]
             at = next(values("P625"), None)
             found[qid] = {"file": next((v for v in values("P18") if re.search(r"\.(jpe?g|png|webp)$", v, re.I)), None),
-                          "at": (at["latitude"], at["longitude"]) if at else None}
+                          "at": (at["latitude"], at["longitude"]) if at else None,
+                          "station": any(v.get("id") in STATIONS for v in values("P31"))}
     return found
 
 
@@ -73,7 +78,7 @@ def search(places, lang):
             if text:
                 res = api(WIKIDATA, action="wbsearchentities", search=text, language=language, limit=7)
                 ids += [r["id"] for r in res.get("search", []) if r["id"] not in ids]
-        good = [(dist(p["lat"], p["lng"], *e["at"]), qid) for qid, e in entities(ids).items() if e["file"] and e["at"]]
+        good = [(dist(p["lat"], p["lng"], *e["at"]), qid) for qid, e in entities(ids).items() if e["file"] and e["at"] and not e["station"]]
         if good and min(good)[0] < 1200:
             p["wikidata"] = min(good)[1]
 
@@ -151,7 +156,9 @@ def main(argv):
         photo = credits({e["file"] for e in info.values() if e["file"]})
         for p in places:
             got = photo.get((info.get(p.get("wikidata")) or {}).get("file"))
-            if got:
+            for k in ("img", "imgBy", "imgLic"):
+                p.pop(k, None)
+            if got and p["id"] not in SKIP:
                 p.update(got)
         dump(path, osm)
         dump(DATA / "curated.json", curated)
