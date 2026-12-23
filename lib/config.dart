@@ -6,3 +6,7 @@
 /// Dopóki pola są puste, aplikacja działa bez kont i ocen.
 const supabaseUrl = String.fromEnvironment('SUPABASE_URL');
 const supabaseKey = String.fromEnvironment('SUPABASE_KEY');
+
+/// Identyfikator klienta typu „Web application” z Google Cloud. Też jest jawny.
+/// Dopóki jest pusty, nie ma przycisku logowania Google.
+const googleClientId = String.fromEnvironment('GOOGLE_CLIENT_ID');

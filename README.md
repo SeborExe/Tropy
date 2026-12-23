@@ -78,6 +78,14 @@ Serwerem jest Supabase. Adres i **klucz publiczny** są w `supabase/public.json`
 - Nowe zmiany w bazie dopisuj jako kolejny plik w `supabase/migrations`, nie w istniejącym.
 - `supabase start && supabase test db` sprawdza zasady na własnym komputerze (potrzebny Docker). To samo robi zadanie **Testy bazy**.
 
+### Logowanie Google
+
+`GOOGLE_CLIENT_ID` w `supabase/public.json` to identyfikator klienta typu **Web application** z Google Cloud (jawny). Pusty wyłącza przycisk. W tym samym projekcie Google musi być też klient **Android** z nazwą pakietu `app.tropy.tropy` i odciskiem SHA-1 klucza, którym podpisano APK. Klucz testowy:
+
+`E5:D3:43:87:FE:E8:8F:45:41:F3:90:C9:DC:36:AB:AF:34:04:52:52`
+
+Klucz z Google Play będzie miał inny odcisk: wtedy dodaj drugiego klienta Android.
+
 ### Moderacja
 
 Opinia zgłoszona przez 3 różne osoby znika sama. Zgłoszenia przejrzysz w Supabase w **Table Editor → reports**. Ręcznie:
@@ -104,3 +112,4 @@ Każda podkategoria ma w mieście do 150 miejsc. Wygrywają te najlepiej opisane
 Mapa: OpenFreeMap © OpenMapTiles. Dane: © autorzy OpenStreetMap, licencja ODbL. Krótkie opisy: Wikidane, CC0. Drogi: OSRM na serwerze FOSSGIS. Adresy: Photon (komoot). Informacja o źródłach musi pozostać widoczna w aplikacji.
 - Zrób stronę z polityką prywatności i prośbą o usunięcie konta. Google wymaga obu, usuwanie w samej aplikacji już jest.
 - Zrób własną kopię bazy: darmowy plan Supabase jej nie obejmuje.
+- Dodaj oficjalne logo Google na przycisku logowania, zgodnie z wytycznymi Google.

@@ -9,6 +9,7 @@ enabled = true
 site_url = "http://127.0.0.1:3000"
 enable_signup = true
 enable_anonymous_sign_ins = true
+enable_manual_linking = true
 
 [auth.rate_limit]
 anonymous_users = 1000

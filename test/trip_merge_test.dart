@@ -9,6 +9,8 @@ import 'package:tropy/models.dart';
 import 'package:tropy/route_builder.dart';
 import 'package:tropy/route_planner.dart';
 
+import 'fake_backend.dart';
+
 Trip trip() => Trip(
   id: '1',
   name: 'Tokio',
@@ -21,13 +23,9 @@ Trip trip() => Trip(
 /// Przepuszcza dokument przez JSON, tak jak sieć.
 Map<String, dynamic> wire(Map<String, dynamic> doc) => jsonDecode(jsonEncode(doc)) as Map<String, dynamic>;
 
-class OfflineBackend implements Backend {
-  @override
-  bool get signedIn => false;
+class OfflineBackend extends FakeBackend {
   @override
   Future<void> signIn() => throw const CloudError('offline');
-  @override
-  Future<void> signOut() async {}
   @override
   Future<Object?> call(String function, [Map<String, Object?> params = const {}]) => throw const CloudError('offline');
 }

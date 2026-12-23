@@ -1,7 +1,7 @@
 name: tropy
 description: Mapa podróży dopasowana do zainteresowań.
 publish_to: 'none'
-version: 0.4.0+1
+version: 0.5.0+1
 
 environment:
   sdk: ">=3.13.0 <4.0.0"
@@ -13,6 +13,7 @@ dependencies:
   geolocator: ^14.0.2
   maplibre_gl: ^0.28.1
   material_ui: ^1.11.1
+  google_sign_in: ^7.2.0
   shared_preferences: ^2.5.5
   supabase_flutter: ^2.18.6
   url_launcher: ^6.3.2

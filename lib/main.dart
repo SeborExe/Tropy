@@ -17,7 +17,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   try {
     // Serwer map prosi, żeby aplikacje się przedstawiały.
-    await setHttpHeaders({'User-Agent': 'Tropy/0.4 (Android)'});
+    await setHttpHeaders({'User-Agent': 'Tropy/0.5 (Android)'});
   } on Object catch (e) {
     debugPrint('User-Agent: $e');
   }
@@ -27,7 +27,7 @@ Future<void> main() async {
 Future<AppState> _load() async {
   Backend? backend;
   try {
-    backend = await SupabaseBackend.start(supabaseUrl, supabaseKey);
+    backend = await SupabaseBackend.start(supabaseUrl, supabaseKey, googleClientId);
   } on Object catch (e) {
     // Bez serwera aplikacja działa dalej, tylko bez ocen.
     debugPrint('Supabase: $e');

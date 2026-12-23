@@ -92,6 +92,25 @@ void main() {
     expect(bartek.trips.single.members, ['Bartek$stamp']);
     await guest.cloud.loadRatings('tokyo', force: true);
     expect(guest.rating(place.id), isNull);
+
+    // Po przejściu na inne konto stare znika, choć telefon jest już zalogowany na nowe
+    final backend = SupabaseBackend(
+      SupabaseClient(
+        supabaseUrl,
+        supabaseKey,
+        authOptions: const AuthClientOptions(autoRefreshToken: false, authFlowType: AuthFlowType.implicit),
+      ),
+    );
+    await backend.signIn();
+    await backend.call('save_profile', {'p_nick': 'Celina$stamp', 'p_terms': true});
+    final (id, token) = (backend.userId, backend.accessToken!);
+    await backend.signOut();
+    await backend.signIn();
+    expect(backend.userId, isNot(id));
+    await backend.deleteAccountOf(token);
+    await backend.call('save_profile', {'p_nick': 'Celina$stamp', 'p_terms': true});
+    await backend.call('delete_account');
+
     await bartek.cloud.deleteAccount();
     for (final s in [ania, bartek, guest]) {
       s.cloud.dispose();

@@ -1,4 +1,5 @@
 {
   "SUPABASE_URL": "https://ayfwpkykvgmfdrcjkrpz.supabase.co",
-  "SUPABASE_KEY": "sb_publishable_cZDBqWKCIgDkSrR0ojidlg_1H93ubyu"
+  "SUPABASE_KEY": "sb_publishable_cZDBqWKCIgDkSrR0ojidlg_1H93ubyu",
+  "GOOGLE_CLIENT_ID": ""
 }

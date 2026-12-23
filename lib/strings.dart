@@ -80,12 +80,34 @@ class Strings {
     'With an account you can rate places, back up your trips and plan with friends. Everything else works without one.',
   );
   String get createAccount => _t('Załóż konto', 'Create account');
+  String get accountOrSignIn => _t('Załóż konto lub zaloguj się', 'Create account or sign in');
+  String get withGoogle => _t('Kontynuuj z Google', 'Continue with Google');
+  String get orNick => _t('albo tylko z pseudonimem', 'or just with a nickname');
+  String get googleWhy => _t(
+    'Z Google konto wróci też na nowym telefonie. Dostajemy Twój e‑mail, imię i zdjęcie, ale inni widzą tylko pseudonim.',
+    'With Google your account also comes back on a new phone. We receive your email, name and photo, but others only see your nickname.',
+  );
+  String get pickNick => _t('Wybierz pseudonim', 'Choose a nickname');
+  String get linkGoogle => _t('Połącz z Google', 'Connect Google');
+  String get googleLinked => _t('Konto połączone z Google', 'Connected to Google');
+  String linkedTo(String email) => _t('Połączone z Google: $email', 'Connected to Google: $email');
+  String get replaceTitle => _t('To Google ma już konto', 'This Google account is already in use');
+  String replaceAsk(String nick) => _t(
+    'Przejść na nie? Podróże z tego telefonu przejdą razem z Tobą. Konto „$nick” i jego oceny zostaną usunięte.',
+    'Switch to it? Trips on this phone come with you. The account “$nick” and its ratings will be deleted.',
+  );
+  String get replace => _t('Przejdź', 'Switch');
+  String get signOut => _t('Wyloguj', 'Sign out');
+  String get signOutAsk => _t(
+    'Podróże znikną z tego telefonu, ale zostaną na koncie. Wrócą po zalogowaniu przez Google.',
+    'Trips will leave this phone but stay in your account. They come back when you sign in with Google.',
+  );
   String get nick => _t('Pseudonim', 'Nickname');
   String get nickHint => _t('3–24 znaki, widoczny przy Twoich ocenach', '3–24 characters, shown next to your ratings');
   String get changeNick => _t('Zmień pseudonim', 'Change nickname');
   String get phoneOnly => _t(
-    'Konto jest na razie związane z tym telefonem. Po odinstalowaniu aplikacji nie da się go odzyskać.',
-    'For now the account lives on this phone. If you uninstall the app, it can’t be recovered.',
+    'Bez Google konto jest tylko w tym telefonie. Po odinstalowaniu aplikacji nie da się go odzyskać.',
+    'Without Google the account lives only on this phone. If you uninstall the app, it can’t be recovered.',
   );
   String get rulesTitle => _t('Zasady społeczności', 'Community rules');
   String get rules => _t(
@@ -159,6 +181,15 @@ class Strings {
 
   String error(Object e) => switch (e is CloudError ? e.code : '') {
     'offline' => _t('Brak połączenia z serwerem. Spróbuj ponownie później.', 'Can’t reach the server. Try again later.'),
+    'google_canceled' => _t('Nie zalogowano przez Google.', 'Google sign-in was not completed.'),
+    'google_none' => _t(
+      'Telefon nie podał żadnego konta Google. Sprawdź, czy jest dodane w ustawieniach telefonu.',
+      'Your phone offered no Google account. Check that one is added in phone settings.',
+    ),
+    'google_setup' => _t(
+      'Logowanie Google nie działa. Szczegóły: ${(e as CloudError).detail ?? ''}',
+      'Google sign-in isn’t working. Details: ${e.detail ?? ''}',
+    ),
     'nick_taken' => _t('Ten pseudonim jest już zajęty.', 'That nickname is taken.'),
     'nick_invalid' => _t('Pseudonim musi mieć od 3 do 24 znaków.', 'The nickname needs 3 to 24 characters.'),
     'banned' => banned,

@@ -67,6 +67,8 @@ class Cloud {
     final saved = _prefs.getString('account');
     if (saved != null && _backend.signedIn) {
       account = Account.fromJson(jsonDecode(saved) as Map<String, dynamic>);
+      // Wersja 0.4 nie zapisywała właściciela kopii.
+      if (_prefs.getString('owner') == null) _prefs.setString('owner', account!.id);
     }
     _state.addListener(_localChange);
   }
@@ -84,6 +86,8 @@ class Cloud {
   /// Czy aplikacja jest w ogóle podłączona do serwera.
   bool get enabled => _backend != null;
   bool get canSync => enabled && account != null;
+  bool get hasGoogle => _backend?.hasGoogle ?? false;
+  String? get googleEmail => account == null ? null : _backend?.googleEmail;
 
   Future<Object?> _call(String function, [Map<String, Object?> params = const {}]) {
     final backend = _backend;
@@ -117,6 +121,54 @@ class Cloud {
     unawaited(syncAll());
   }
 
+  /// Logowanie Google: zabezpiecza obecne konto albo wraca na wcześniejsze.
+  ///
+  /// Gdy to Google ma już inne konto w Tropach, [replace] pyta o przejście na nie.
+  /// Po powrocie [account] może być puste: wtedy trzeba jeszcze wybrać pseudonim.
+  Future<bool> google({required Future<bool> Function() replace}) async {
+    final backend = _backend!;
+    final token = await backend.askGoogle();
+    if (!backend.signedIn) {
+      await backend.signInGoogle(token);
+    } else {
+      try {
+        await backend.linkGoogle(token);
+      } on CloudError catch (e) {
+        if (e.code != 'google_taken') rethrow;
+        final old = (id: backend.userId, token: backend.accessToken);
+        if (account != null && !await replace()) return false;
+        await _enqueue(() => backend.signInGoogle(token));
+        if (old.token != null && old.id != backend.userId) {
+          try {
+            await backend.deleteAccountOf(old.token!);
+          } on CloudError catch (e) {
+            debugPrint('Stare konto: $e');
+          }
+        }
+      }
+    }
+    final me = await _call('me');
+    _setAccount(me == null ? null : Account.fromJson((me as Map).cast<String, dynamic>()));
+    unawaited(syncAll());
+    return true;
+  }
+
+  /// Wylogowuje z tego telefonu. Podróże zostają na koncie i wrócą po zalogowaniu.
+  Future<void> signOut() => _enqueue(() async {
+    for (final uid in _state.leaving.keys.toList()) {
+      await _call('leave_trip', {'p_id': uid});
+      _state.leaving.remove(uid);
+    }
+    for (final trip in _state.trips.toList()) {
+      await _sync(trip);
+    }
+    await _backend!.signOut();
+    _state.trips.clear();
+    _prefs.remove('owner');
+    _setAccount(null);
+    _state.saveFromCloud();
+  });
+
   Future<void> deleteAccount() async {
     await _call('delete_account');
     await _backend!.signOut();
@@ -125,12 +177,24 @@ class Cloud {
       trip.detach();
     }
     _state.leaving.clear();
+    _prefs.remove('owner');
     _setAccount(null);
     _state.saveFromCloud();
   }
 
   void _setAccount(Account? value) {
     account = value;
+    final owner = _prefs.getString('owner');
+    if (value != null && owner != value.id) {
+      // Kopie należały do innego konta: na tym zapiszą się jako nowe podróże.
+      if (owner != null) {
+        for (final trip in _state.trips) {
+          if (trip.synced) trip.detach();
+        }
+        _state.leaving.clear();
+      }
+      _prefs.setString('owner', value.id);
+    }
     if (value == null) {
       _prefs.remove('account');
     } else {
