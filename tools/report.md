@@ -147,3 +147,11 @@
 - **Jump Shop, Tokyo Station**: brak w OSM pod tą nazwą, sprawdź ręcznie
 - **Shibuya Crossing**: brak w OSM pod tą nazwą, sprawdź ręcznie
 - **Meguro River**: najbliższy obiekt o tej nazwie jest 1.3 km dalej, sprawdź ręcznie
+
+## Kioto: 3258 miejsc z OSM
+
+- **Pokémon Center Kyoto**: brak w OSM pod tą nazwą, sprawdź ręcznie
+- **Gion & Hanamikoji**: brak w OSM pod tą nazwą, sprawdź ręcznie
+- **Sannenzaka & Ninenzaka**: brak w OSM pod tą nazwą, sprawdź ręcznie
+- **Iwatayama Monkey Park**: brak w OSM pod tą nazwą, sprawdź ręcznie
+- **Kamo River**: najbliższy obiekt o tej nazwie jest 0.7 km dalej, sprawdź ręcznie
