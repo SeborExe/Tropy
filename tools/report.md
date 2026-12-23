@@ -130,3 +130,31 @@
 - **Sanlitun**: przesunięto o 513 m
 - **Capital Museum**: przesunięto o 555 m
 - **Ghost Street**: brak w OSM pod tą nazwą, sprawdź ręcznie
+
+## Szanghaj: 2099 miejsc z OSM
+
+- **The Bund**: przesunięto o 224 m
+- **Yu Garden**: przesunięto o 456 m
+- **City God Temple**: przesunięto o 459 m
+- **Shanghai Tower**: przesunięto o 466 m
+- **Oriental Pearl Tower**: przesunięto o 460 m
+- **Nanjing Road**: przesunięto o 308 m
+- **People’s Park**: przesunięto o 443 m
+- **Shanghai Museum**: przesunięto o 359 m
+- **Tianzifang**: przesunięto o 504 m
+- **Xintiandi**: przesunięto o 479 m
+- **Wukang Mansion**: przesunięto o 497 m
+- **Jing’an Temple**: przesunięto o 207 m
+- **Jade Buddha Temple**: przesunięto o 538 m
+- **Longhua Temple**: najbliższy obiekt o tej nazwie jest 0.6 km dalej, sprawdź ręcznie
+- **M50 Creative Park**: brak w OSM pod tą nazwą, sprawdź ręcznie
+- **Power Station of Art**: przesunięto o 597 m
+- **Shanghai Disneyland**: przesunięto o 443 m
+- **1933 Old Millfun**: brak w OSM pod tą nazwą, sprawdź ręcznie
+- **Nanxiang Steamed Bun Restaurant**: przesunięto o 526 m
+- **Yunnan South Road Food Street**: brak w OSM pod tą nazwą, sprawdź ręcznie
+- **Fuxing Park**: przesunięto o 434 m
+- **Shanghai Natural History Museum**: przesunięto o 136 m
+- **Starbucks Reserve Roastery**: brak w OSM pod tą nazwą, sprawdź ręcznie
+- **Bailian ZX**: brak w OSM pod tą nazwą, sprawdź ręcznie
+- **Long Museum West Bund**: przesunięto o 122 m
