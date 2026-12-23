@@ -30,8 +30,10 @@ class _HomeScreenState extends State<HomeScreen> {
     if (_opening) return;
     _opening = true;
     try {
-      await _state.catalog.open(cityId);
-      if (!mounted) return;
+      if (!_state.catalog.isOpen(cityId)) {
+        await _state.catalog.open(cityId);
+        if (!mounted) return;
+      }
       FocusScope.of(context).unfocus();
       await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen()));
     } on Object catch (e) {

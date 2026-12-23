@@ -26,7 +26,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA = ROOT / "assets" / "data"
-OVERPASS = os.environ.get("OVERPASS_URL", "https://overpass-api.de/api/interpreter")
+# Publiczne serwery Overpass. Gdy jeden jest przeciazony, probujemy nastepnego.
+OVERPASS = os.environ.get("OVERPASS_URL", "https://overpass-api.de/api/interpreter https://overpass.private.coffee/api/interpreter").split()
 WIKIDATA = "https://www.wikidata.org/w/api.php"
 REPO = os.environ.get("GITHUB_REPOSITORY")
 AGENT = "TropyImporter/1.0" + (f" (+https://github.com/{REPO})" if REPO else " (local run)")
@@ -82,9 +83,10 @@ def query(rules_need, bbox):
 
 # ---------- siec ----------
 def request(url, data=None):
+    urls = [url] if isinstance(url, str) else url
     body = urllib.parse.urlencode(data).encode() if data else None
-    req = urllib.request.Request(url, data=body, headers={"User-Agent": AGENT, "Accept": "application/json"})
     for attempt in range(16):
+        req = urllib.request.Request(urls[attempt % len(urls)], data=body, headers={"User-Agent": AGENT, "Accept": "application/json"})
         try:
             with urllib.request.urlopen(req, timeout=300) as r:
                 out = json.loads(r.read().decode("utf-8"))
@@ -100,8 +102,8 @@ def request(url, data=None):
             if attempt == 15:
                 raise
             err = e
-        wait = min(30 * (attempt + 1), 120)
-        print(f"  {err}; ponawiam za {wait} s", flush=True)
+        wait = 5 if (attempt + 1) % len(urls) else min(20 * (attempt + 1), 120)
+        print(f"  {time.strftime('%H:%M:%S')} {urls[attempt % len(urls)].split('/')[2]}: {err}; ponawiam za {wait} s", flush=True)
         time.sleep(wait)
 
 

@@ -50,6 +50,8 @@ class Catalog {
   /// Wczytuje miejsca miasta. Kolejne wywołania nic nie kosztują.
   Future<void> open(String cityId) => _opened[cityId] ??= _open(cityId);
 
+  bool isOpen(String cityId) => _places.containsKey(cityId);
+
   Future<void> _open(String cityId) async {
     try {
       final text = await _bundle.loadString('assets/data/osm/$cityId.json', cache: false);
