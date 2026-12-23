@@ -1,6 +1,8 @@
 /// Dane, z których korzysta aplikacja: kategorie, miasta, miejsca i podróże.
 library;
 
+import 'dart:math';
+
 class SubCategory {
   const SubCategory({
     required this.id,
@@ -264,7 +266,14 @@ class TripRoute {
     ],
   );
 
-  TripRoute withStreets(List<StreetLeg> legs) => _copy(stops: stops, streets: legs);
+  /// Czy ma ten sam start i te same przystanki w tej samej kolejności.
+  bool sameWay(TripRoute other) =>
+      lat == other.lat &&
+      lng == other.lng &&
+      stops.length == other.stops.length &&
+      stops.indexed.every((e) => other.stops[e.$1] == e.$2);
+
+  TripRoute withStreets(List<StreetLeg>? legs) => _copy(stops: stops, streets: legs);
 
   TripRoute _copy({required List<String> stops, List<StreetLeg>? streets}) => TripRoute(
     stops: stops,
@@ -287,6 +296,29 @@ class TripRoute {
   };
 }
 
+/// Średnia ocen miejsca od wszystkich użytkowników.
+class PlaceRating {
+  const PlaceRating({required this.count, required this.average});
+
+  final int count;
+  final double average;
+
+  /// Średnia ostrożna: pojedyncza piątka nie wygrywa z setką ocen 4,7.
+  double get fair => (average * count + 3.7 * 5) / (count + 5);
+}
+
+String newUuid() {
+  final random = Random.secure();
+  final b = [for (var i = 0; i < 16; i++) random.nextInt(256)];
+  b[6] = b[6] & 0x0f | 0x40;
+  b[8] = b[8] & 0x3f | 0x80;
+  final hex = [for (final v in b) v.toRadixString(16).padLeft(2, '0')].join();
+  return '${hex.substring(0, 8)}-${hex.substring(8, 12)}-${hex.substring(12, 16)}-'
+      '${hex.substring(16, 20)}-${hex.substring(20)}';
+}
+
+/// Podróż. Każda zmiana ma swój czas, dzięki czemu wersje z kilku telefonów da się połączyć:
+/// przy każdym miejscu, nazwie i trasie wygrywa zmiana nowsza.
 class Trip {
   Trip({
     required this.id,
@@ -297,9 +329,27 @@ class Trip {
     Set<String>? plan,
     Set<String>? visited,
     this.route,
+    String? uid,
+    int? nameTime,
+    int? routeTime,
+    Map<String, int>? times,
+    this.needsSync = true,
+    this.synced = false,
+    this.code,
+    List<String>? members,
   }) : subs = subs ?? {},
        plan = plan ?? {},
-       visited = visited ?? {};
+       visited = visited ?? {},
+       uid = uid ?? newUuid(),
+       nameTime = nameTime ?? created.millisecondsSinceEpoch,
+       routeTime = routeTime ?? (route == null ? 0 : created.millisecondsSinceEpoch),
+       times = times ?? {},
+       members = members ?? const [] {
+    // Podróże z wersji 0.3 nie mają czasów zmian.
+    for (final id in {...this.plan, ...this.visited}) {
+      this.times.putIfAbsent(id, () => created.millisecondsSinceEpoch);
+    }
+  }
 
   factory Trip.fromJson(Map<String, dynamic> json) => Trip(
     id: json['id'] as String,
@@ -311,14 +361,33 @@ class Trip {
     visited: (json['visited'] as List).cast<String>().toSet(),
     // Podróże zapisane w wersji 0.1 nie mają trasy.
     route: json['route'] == null ? null : TripRoute.fromJson(json['route'] as Map<String, dynamic>),
+    uid: json['uid'] as String?,
+    nameTime: json['nameTime'] as int?,
+    routeTime: json['routeTime'] as int?,
+    times: (json['times'] as Map?)?.cast<String, int>(),
+    needsSync: json['needsSync'] as bool? ?? true,
+    synced: json['synced'] as bool? ?? false,
+    code: json['code'] as String?,
+    members: (json['members'] as List?)?.cast<String>(),
   );
+
+  /// Podróż pobrana z serwera.
+  factory Trip.fromDoc(String uid, Map<String, dynamic> doc) => Trip(
+    id: uid,
+    uid: uid,
+    name: doc['name'] as String,
+    cityId: doc['city'] as String,
+    created: DateTime.fromMillisecondsSinceEpoch((doc['created'] as num).toInt()),
+    nameTime: 0,
+    needsSync: false,
+  )..merge(doc);
 
   final String id;
   String name;
   final String cityId;
   final DateTime created;
 
-  /// Zaznaczone zainteresowania: decydują, co widać w trybie Odkrywaj.
+  /// Zaznaczone zainteresowania: decydują, co widać w zakładce Miejsca.
   final Set<String> subs;
 
   /// Miejsca wybrane do planu.
@@ -329,6 +398,108 @@ class Trip {
 
   TripRoute? route;
 
+  /// Identyfikator na serwerze.
+  String uid;
+  int nameTime;
+  int routeTime;
+
+  /// Kiedy ostatnio zmieniono każde miejsce, także te usunięte z planu.
+  final Map<String, int> times;
+
+  bool needsSync;
+
+  /// Czy podróż jest już na serwerze.
+  bool synced;
+
+  /// Kod zaproszenia, gdy podróż jest udostępniona.
+  String? code;
+  List<String> members;
+
+  /// Rośnie przy każdej lokalnej zmianie.
+  int revision = 0;
+
+  int _next(int previous) => max(DateTime.now().millisecondsSinceEpoch, previous + 1);
+
+  void _changed() {
+    needsSync = true;
+    revision++;
+  }
+
+  /// Zapisuje czas zmiany miejsca. Wywołaj po zmianie [plan] lub [visited].
+  void stamp(String placeId) {
+    times[placeId] = _next(times[placeId] ?? 0);
+    _changed();
+  }
+
+  void stampName() {
+    nameTime = _next(nameTime);
+    _changed();
+  }
+
+  void stampRoute() {
+    routeTime = _next(routeTime);
+    _changed();
+  }
+
+  /// Odłącza podróż od konta: zostaje tylko w telefonie.
+  void detach() {
+    uid = newUuid();
+    synced = false;
+    needsSync = true;
+    code = null;
+    members = const [];
+  }
+
+  /// Wersja dla serwera, bez pobranych ulic, bo każdy telefon pobiera je sam.
+  Map<String, dynamic> toDoc() => {
+    'name': name,
+    'nt': nameTime,
+    'city': cityId,
+    'created': created.millisecondsSinceEpoch,
+    'subs': subs.toList(),
+    'marks': {
+      for (final MapEntry(key: id, value: time) in times.entries)
+        id: [
+          visited.contains(id)
+              ? 2
+              : plan.contains(id)
+              ? 1
+              : 0,
+          time,
+        ],
+    },
+    'route': route?.withStreets(null).toJson(),
+    'rt': routeTime,
+  };
+
+  /// Przyjmuje nowsze zmiany z serwera, nie ruszając nowszych zmian w telefonie.
+  void merge(Map<String, dynamic> doc) {
+    final nt = (doc['nt'] as num).toInt();
+    if (nt >= nameTime) {
+      nameTime = nt;
+      name = doc['name'] as String;
+      subs
+        ..clear()
+        ..addAll((doc['subs'] as List).cast<String>());
+    }
+    for (final MapEntry(key: id, value: mark) in (doc['marks'] as Map).cast<String, List<dynamic>>().entries) {
+      final time = (mark[1] as num).toInt();
+      if (time < (times[id] ?? 0)) continue;
+      times[id] = time;
+      final value = (mark[0] as num).toInt();
+      value >= 1 ? plan.add(id) : plan.remove(id);
+      value == 2 ? visited.add(id) : visited.remove(id);
+    }
+    final rt = (doc['rt'] as num).toInt();
+    if (rt > routeTime || (rt == routeTime && route == null)) {
+      routeTime = rt;
+      final fresh = doc['route'] == null ? null : TripRoute.fromJson((doc['route'] as Map).cast<String, dynamic>());
+      // Ten sam układ przystanków: zachowujemy pobrane już ulice.
+      final same = fresh != null && route != null && fresh.sameWay(route!);
+      route = same ? fresh.withStreets(route!.streets) : fresh;
+    }
+  }
+
   Map<String, dynamic> toJson() => {
     'id': id,
     'name': name,
@@ -338,5 +509,13 @@ class Trip {
     'plan': plan.toList(),
     'visited': visited.toList(),
     if (route != null) 'route': route!.toJson(),
+    'uid': uid,
+    'nameTime': nameTime,
+    'routeTime': routeTime,
+    'times': times,
+    'needsSync': needsSync,
+    'synced': synced,
+    if (code != null) 'code': code,
+    if (members.isNotEmpty) 'members': members,
   };
 }

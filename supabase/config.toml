@@ -1,0 +1,14 @@
+# Ustawienia lokalnego Supabase (supabase start), używanego w testach.
+project_id = "tropy"
+
+[db]
+major_version = 17
+
+[auth]
+enabled = true
+site_url = "http://127.0.0.1:3000"
+enable_signup = true
+enable_anonymous_sign_ins = true
+
+[auth.rate_limit]
+anonymous_users = 1000

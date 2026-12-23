@@ -1,0 +1,319 @@
+import 'dart:async';
+import 'dart:convert';
+
+import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'app_state.dart';
+import 'backend.dart';
+import 'models.dart';
+
+/// Etykiety, które można dodać do oceny. Ta sama lista jest w bazie danych.
+const reviewTags = ['must', 'calm', 'photo', 'rain', 'kids', 'cheap', 'pricey', 'crowded', 'queue', 'overrated'];
+
+class Account {
+  const Account({required this.id, required this.nick, required this.banned});
+
+  factory Account.fromJson(Map<String, dynamic> json) =>
+      Account(id: json['id'] as String, nick: json['nick'] as String, banned: json['banned'] == true);
+
+  final String id;
+  final String nick;
+  final bool banned;
+
+  Map<String, dynamic> toJson() => {'id': id, 'nick': nick, 'banned': banned};
+}
+
+class Review {
+  const Review({
+    required this.userId,
+    required this.nick,
+    required this.stars,
+    required this.body,
+    required this.tags,
+    required this.at,
+    required this.mine,
+    required this.hidden,
+  });
+
+  factory Review.fromJson(Map<String, dynamic> json) => Review(
+    userId: json['user'] as String,
+    nick: json['nick'] as String,
+    stars: (json['stars'] as num).toInt(),
+    body: json['body'] as String,
+    tags: (json['tags'] as List).cast<String>(),
+    at: DateTime.fromMillisecondsSinceEpoch((json['at'] as num).toInt()),
+    mine: json['mine'] == true,
+    hidden: json['hidden'] == true,
+  );
+
+  final String userId;
+  final String nick;
+  final int stars;
+  final String body;
+  final List<String> tags;
+  final DateTime at;
+  final bool mine;
+  final bool hidden;
+}
+
+/// Konto, oceny i synchronizacja podróży.
+///
+/// Telefon jest zawsze źródłem prawdy: wszystko działa bez internetu,
+/// a zmiany łączą się z serwerem, gdy tylko się da.
+class Cloud {
+  Cloud(this._state, this._prefs, this._backend) {
+    if (_backend == null) return;
+    final saved = _prefs.getString('account');
+    if (saved != null && _backend.signedIn) {
+      account = Account.fromJson(jsonDecode(saved) as Map<String, dynamic>);
+    }
+    _state.addListener(_localChange);
+  }
+
+  final AppState _state;
+  final SharedPreferences _prefs;
+  final Backend? _backend;
+
+  Account? account;
+  Timer? _timer;
+  Future<void> _queue = Future.value();
+  final Map<String, DateTime> _statsAt = {};
+  DateTime _notBefore = DateTime.fromMillisecondsSinceEpoch(0);
+
+  /// Czy aplikacja jest w ogóle podłączona do serwera.
+  bool get enabled => _backend != null;
+  bool get canSync => enabled && account != null;
+
+  Future<Object?> _call(String function, [Map<String, Object?> params = const {}]) {
+    final backend = _backend;
+    if (backend == null) throw const CloudError('offline');
+    return backend.call(function, params);
+  }
+
+  void dispose() {
+    _timer?.cancel();
+    _state.removeListener(_localChange);
+  }
+
+  // ---------- konto ----------
+
+  /// Sprawdza po starcie, czy konto nadal istnieje i czy nie zostało zablokowane.
+  Future<void> restore() async {
+    if (_backend == null || !_backend.signedIn) return;
+    try {
+      final me = await _call('me');
+      _setAccount(me == null ? null : Account.fromJson((me as Map).cast<String, dynamic>()));
+    } on CloudError catch (e) {
+      debugPrint('Konto: $e');
+    }
+    await syncAll();
+  }
+
+  Future<void> saveNick(String nick) async {
+    if (!_backend!.signedIn) await _backend.signIn();
+    final me = await _call('save_profile', {'p_nick': nick, 'p_terms': true});
+    _setAccount(Account.fromJson((me! as Map).cast<String, dynamic>()));
+    unawaited(syncAll());
+  }
+
+  Future<void> deleteAccount() async {
+    await _call('delete_account');
+    await _backend!.signOut();
+    // Podróże zostają w telefonie, ale już jako zwykłe, lokalne.
+    for (final trip in _state.trips) {
+      trip.detach();
+    }
+    _state.leaving.clear();
+    _setAccount(null);
+    _state.saveFromCloud();
+  }
+
+  void _setAccount(Account? value) {
+    account = value;
+    if (value == null) {
+      _prefs.remove('account');
+    } else {
+      _prefs.setString('account', jsonEncode(value.toJson()));
+    }
+    _state.refresh();
+  }
+
+  // ---------- oceny ----------
+
+  /// Średnie dla miasta. Ostatnie znane zostają w telefonie na czas bez internetu.
+  Future<void> loadRatings(String cityId, {bool force = false}) async {
+    if (!enabled) return;
+    final last = _statsAt[cityId];
+    if (!force && last != null && DateTime.now().difference(last) < const Duration(minutes: 10)) return;
+    _statsAt[cityId] = DateTime.now();
+    try {
+      final rows = (await _call('city_stats', {'p_city': cityId}))! as List;
+      final fresh = {
+        for (final r in rows.cast<Map<dynamic, dynamic>>())
+          r['place_id'] as String: PlaceRating(
+            count: (r['n'] as num).toInt(),
+            average: double.parse('${r['avg']}'),
+          ),
+      };
+      _state.setRatings(cityId, fresh);
+    } on Object catch (e) {
+      _statsAt.remove(cityId);
+      debugPrint('Oceny: $e');
+    }
+  }
+
+  Future<List<Review>> reviews(String placeId) async {
+    final rows = (await _call('place_reviews', {'p_place': placeId}))! as List;
+    return [for (final r in rows) Review.fromJson((r as Map).cast<String, dynamic>())];
+  }
+
+  Future<void> saveReview(String placeId, String cityId, int stars, String body, List<String> tags) async {
+    await _call('save_review', {
+      'p_place': placeId,
+      'p_city': cityId,
+      'p_stars': stars,
+      'p_body': body,
+      'p_tags': tags,
+    });
+    await loadRatings(cityId, force: true);
+  }
+
+  Future<void> deleteReview(String placeId, String cityId) async {
+    await _call('delete_review', {'p_place': placeId});
+    await loadRatings(cityId, force: true);
+  }
+
+  Future<void> report(Review review, String placeId, String reason) =>
+      _call('report_review', {'p_author': review.userId, 'p_place': placeId, 'p_reason': reason});
+
+  Future<void> block(String userId, {bool on = true}) => _call('block_user', {'p_user': userId, 'p_on': on});
+
+  Future<List<({String id, String nick})>> blocked() async => [
+    for (final r in ((await _call('my_blocks'))! as List).cast<Map<dynamic, dynamic>>())
+      (id: r['user'] as String, nick: r['nick'] as String),
+  ];
+
+  // ---------- podróże ----------
+
+  void _localChange() {
+    if (!canSync) return;
+    final waiting = _state.trips.any((t) => t.needsSync) || _state.leaving.isNotEmpty;
+    if (!waiting || (_timer?.isActive ?? false)) return;
+    // Usunięcie czeka dłużej, żeby można je było cofnąć.
+    final pause = _notBefore.difference(DateTime.now());
+    final delay = Duration(seconds: _state.leaving.isEmpty ? 3 : 9);
+    _timer = Timer(pause > delay ? pause : delay, () => unawaited(syncAll()));
+  }
+
+  /// Po błędzie następna próba dopiero za minutę.
+  void _wait() => _notBefore = DateTime.now().add(const Duration(minutes: 1));
+
+  /// Wykonuje operacje na podróżach po kolei, żeby się nie mijały.
+  Future<T> _enqueue<T>(Future<T> Function() action) {
+    final result = _queue.then((_) => action());
+    _queue = result.then<void>((_) {}, onError: (_) {});
+    return result;
+  }
+
+  Future<void> syncAll() => _enqueue(() async {
+    if (!canSync) return;
+    try {
+      final now = DateTime.now().millisecondsSinceEpoch;
+      for (final MapEntry(key: uid, value: at) in _state.leaving.entries.toList()) {
+        if (now - at < 8000) continue;
+        await _call('leave_trip', {'p_id': uid});
+        _state.leaving.remove(uid);
+        _state.saveFromCloud();
+      }
+      for (final trip in _state.trips.where((t) => t.needsSync).toList()) {
+        try {
+          await _sync(trip);
+        } on CloudError catch (e) {
+          if (e.code == 'offline') rethrow;
+          // Jedna wadliwa podróż nie może zatrzymać pozostałych.
+          _wait();
+        }
+      }
+      final remote = ((await _call('my_trips'))! as List).cast<Map<dynamic, dynamic>>();
+      for (final row in remote) {
+        final uid = row['id'] as String;
+        if (_state.leaving.containsKey(uid)) continue;
+        _apply(row.cast<String, dynamic>());
+      }
+      final ids = {for (final r in remote) r['id'] as String};
+      // Usunięte na innym telefonie tej samej osoby.
+      _state.trips.removeWhere((t) => t.synced && !t.needsSync && !ids.contains(t.uid));
+      _state.saveFromCloud();
+    } on CloudError catch (e) {
+      debugPrint('Synchronizacja: $e');
+      _wait();
+    }
+    // Zmiany zrobione w trakcie wyślą się za chwilę.
+    _localChange();
+  });
+
+  Future<void> syncTrip(Trip trip) => _enqueue(() async {
+    if (!canSync) return;
+    try {
+      await _sync(trip);
+    } on CloudError catch (e) {
+      debugPrint('Synchronizacja: $e');
+    }
+  });
+
+  Future<void> _sync(Trip trip) async {
+    final revision = trip.revision;
+    try {
+      final row = await _call('sync_trip', {'p_id': trip.uid, 'p_doc': trip.toDoc()});
+      if (trip.revision == revision) trip.needsSync = false;
+      trip.synced = true;
+      _apply((row! as Map).cast<String, dynamic>(), into: trip);
+      _state.saveFromCloud();
+    } on CloudError catch (e) {
+      if (e.code == 'not_member') {
+        // Podróż opuszczona na innym telefonie.
+        _state.trips.remove(trip);
+        _state.saveFromCloud();
+      } else {
+        rethrow;
+      }
+    }
+  }
+
+  Trip? _apply(Map<String, dynamic> row, {Trip? into}) {
+    final doc = (row['doc'] as Map).cast<String, dynamic>();
+    if (_state.catalog.city(doc['city'] as String? ?? '') == null) return null;
+    var trip = into;
+    if (trip == null) {
+      for (final t in _state.trips) {
+        if (t.uid == row['id']) trip = t;
+      }
+    }
+    if (trip == null) {
+      trip = Trip.fromDoc(row['id'] as String, doc);
+      _state.trips.insert(0, trip);
+    } else {
+      trip.merge(doc);
+    }
+    trip
+      ..synced = true
+      ..code = row['code'] as String?
+      ..members = (row['members'] as List? ?? const []).cast<String>();
+    return trip;
+  }
+
+  Future<void> share(Trip trip, {bool on = true}) => _enqueue(() async {
+    await _sync(trip);
+    final row = await _call('share_trip', {'p_id': trip.uid, 'p_on': on});
+    _apply((row! as Map).cast<String, dynamic>(), into: trip);
+    _state.saveFromCloud();
+  });
+
+  Future<Trip?> join(String code) => _enqueue(() async {
+    final row = await _call('join_trip', {'p_code': code});
+    final trip = _apply((row! as Map).cast<String, dynamic>());
+    _state.saveFromCloud();
+    return trip;
+  });
+}

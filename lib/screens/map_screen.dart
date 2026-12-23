@@ -13,10 +13,12 @@ import '../models.dart';
 import '../route_builder.dart';
 import '../route_planner.dart';
 import '../street_router.dart';
+import 'account.dart';
 import 'interests_screen.dart';
 import 'place_sheet.dart';
 import 'route_sheet.dart';
 import 'route_view.dart';
+import 'share.dart';
 import 'start_picker.dart';
 
 const _foundSource = 'found';
@@ -62,6 +64,8 @@ class _MapScreenState extends State<MapScreen> {
   TripRoute? _asked;
   bool _streetsFailed = false;
   bool _nearest = false;
+  bool _topRated = false;
+  Timer? _shared;
   String _query = '';
   String? _category;
   Position? _me;
@@ -75,11 +79,18 @@ class _MapScreenState extends State<MapScreen> {
   void initState() {
     super.initState();
     _state.addListener(_changed);
+    unawaited(_state.cloud.loadRatings(_trip.cityId));
+    unawaited(_state.cloud.syncTrip(_trip));
+    // Wspólna podróż: co pół minuty sprawdzamy, co zmienili inni.
+    _shared = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (_trip.code != null || _trip.members.length > 1) unawaited(_state.cloud.syncTrip(_trip));
+    });
   }
 
   @override
   void dispose() {
     _state.removeListener(_changed);
+    _shared?.cancel();
     unawaited(_following?.cancel());
     _sheet.dispose();
     super.dispose();
@@ -566,7 +577,11 @@ class _MapScreenState extends State<MapScreen> {
 
   Future<void> _toggleNearest(bool on) async {
     if (on && _me == null && !await _locate()) return;
-    if (mounted) setState(() => _nearest = on);
+    if (!mounted) return;
+    setState(() {
+      _nearest = on;
+      if (on) _topRated = false;
+    });
   }
 
   void _open(Place place) {
@@ -764,8 +779,12 @@ class _MapScreenState extends State<MapScreen> {
       builder: (_) => _RenameDialog(state: _state, initial: _trip.name),
     );
     if (name == null || name.trim().isEmpty) return;
-    _trip.name = name.trim();
-    _state.touch(_trip);
+    _state.rename(_trip, name.trim());
+  }
+
+  Future<void> _share() async {
+    if (!await ensureAccount(context, _state) || !mounted) return;
+    await showShareSheet(context, state: _state, trip: _trip);
   }
 
   // ---------- widok ----------
@@ -787,7 +806,13 @@ class _MapScreenState extends State<MapScreen> {
               MaterialPageRoute<void>(builder: (_) => InterestsScreen(state: _state, trip: _trip, isNew: false)),
             ),
           ),
-          IconButton(tooltip: s.rename, icon: const Icon(Icons.edit_outlined), onPressed: _rename),
+          PopupMenuButton<VoidCallback>(
+            onSelected: (action) => action(),
+            itemBuilder: (_) => [
+              if (_state.cloud.enabled) PopupMenuItem(value: _share, child: Text(s.shareTrip)),
+              PopupMenuItem(value: _rename, child: Text(s.rename)),
+            ],
+          ),
         ],
       ),
       // Bez tego systemowy pasek nawigacji zasłaniałby listę.
@@ -865,6 +890,15 @@ class _MapScreenState extends State<MapScreen> {
     if (_nearest && _me != null) {
       final far = {for (final p in places) p.id: _distance(p)!};
       places.sort((a, b) => far[a.id]!.compareTo(far[b.id]!));
+    } else if (_topRated) {
+      // Miejsca bez ocen zostają na końcu, w dotychczasowej kolejności.
+      final rated = [for (final p in places) if (_state.rating(p.id) != null) p]
+        ..sort((a, b) => _state.rating(b.id)!.fair.compareTo(_state.rating(a.id)!.fair));
+      final rest = [for (final p in places) if (_state.rating(p.id) == null) p];
+      places
+        ..clear()
+        ..addAll(rated)
+        ..addAll(rest);
     }
     return Material(
       color: scheme.surface,
@@ -970,6 +1004,20 @@ class _MapScreenState extends State<MapScreen> {
                         showCheckmark: false,
                         onSelected: _toggleNearest,
                       ),
+                      if (inMode.any((p) => _state.rating(p.id) != null))
+                        Padding(
+                          padding: const EdgeInsets.only(left: 8),
+                          child: FilterChip(
+                            avatar: const Icon(Icons.star_outline, size: 18),
+                            label: Text(s.topRated),
+                            selected: _topRated,
+                            showCheckmark: false,
+                            onSelected: (on) => setState(() {
+                              _topRated = on;
+                              if (on) _nearest = false;
+                            }),
+                          ),
+                        ),
                       for (final c in _state.catalog.categories)
                         if (present.contains(c.id))
                           Padding(
@@ -1039,6 +1087,7 @@ class _MapScreenState extends State<MapScreen> {
     final planned = _trip.plan.contains(place.id);
     final visited = _trip.visited.contains(place.id);
     final distance = _distance(place);
+    final rating = _state.rating(place.id);
     return ListTile(
       key: ValueKey(place.id),
       leading: CircleAvatar(
@@ -1049,6 +1098,7 @@ class _MapScreenState extends State<MapScreen> {
       title: Text(place.name(_state.lang), maxLines: 2, overflow: TextOverflow.ellipsis),
       subtitle: Text(
         [
+          if (rating != null) '★ ${s.decimal(rating.average)} (${rating.count})',
           sub.name(_state.lang),
           if (place.curated) s.ourPick,
           if (distance != null) s.distance(distance),

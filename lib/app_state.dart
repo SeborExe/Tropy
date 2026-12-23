@@ -3,17 +3,29 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'backend.dart';
 import 'catalog.dart';
+import 'cloud.dart';
 import 'models.dart';
 import 'strings.dart';
 
 /// Język i podróże użytkownika, zapisywane w telefonie.
 class AppState extends ChangeNotifier {
-  AppState(this.catalog, this._prefs) {
+  AppState(this.catalog, this._prefs, [Backend? backend]) {
     final saved = _prefs.getString('lang');
     final device = PlatformDispatcher.instance.locale.languageCode;
     lang = saved ?? (device == 'pl' ? 'pl' : 'en');
     interests.addAll(_prefs.getStringList('interests') ?? const []);
+    leaving.addAll((jsonDecode(_prefs.getString('leaving') ?? '{}') as Map).cast<String, int>());
+    for (final city in catalog.cities) {
+      final saved = _prefs.getString('ratings_${city.id}');
+      if (saved != null) _addRatings(jsonDecode(saved) as Map<String, dynamic>);
+    }
+    _loadTrips();
+    cloud = Cloud(this, _prefs, backend);
+  }
+
+  void _loadTrips() {
     final raw = _prefs.getString('trips');
     if (raw == null) return;
     try {
@@ -21,6 +33,8 @@ class AppState extends ChangeNotifier {
         final trip = Trip.fromJson(row);
         if (catalog.city(trip.cityId) != null) trips.add(trip);
       }
+      // Podróże ze starszych wersji dostają identyfikator raz na zawsze.
+      if (!raw.contains('"uid"')) _save();
     } on Object catch (e) {
       // Nie nadpisujemy uszkodzonego zapisu: kopia zostaje do odzyskania.
       debugPrint('Nie można odczytać podróży: $e');
@@ -34,6 +48,43 @@ class AppState extends ChangeNotifier {
 
   /// Profil: podkategorie, które użytkownik lubi niezależnie od miasta.
   final Set<String> interests = {};
+
+  late final Cloud cloud;
+
+  /// Podróże usunięte w telefonie, o których serwer jeszcze nie wie (identyfikator i czas).
+  final Map<String, int> leaving = {};
+
+  final Map<String, PlaceRating> _ratings = {};
+
+  PlaceRating? rating(String placeId) => _ratings[placeId];
+
+  void _addRatings(Map<String, dynamic> saved) {
+    for (final MapEntry(key: id, value: r) in saved.cast<String, List<dynamic>>().entries) {
+      _ratings[id] = PlaceRating(count: (r[0] as num).toInt(), average: (r[1] as num).toDouble());
+    }
+  }
+
+  void setRatings(String cityId, Map<String, PlaceRating> fresh) {
+    for (final p in catalog.placesIn(cityId)) {
+      _ratings.remove(p.id);
+    }
+    _ratings.addAll(fresh);
+    _prefs.setString(
+      'ratings_$cityId',
+      jsonEncode({
+        for (final e in fresh.entries) e.key: [e.value.count, e.value.average],
+      }),
+    );
+    notifyListeners();
+  }
+
+  void refresh() => notifyListeners();
+
+  /// Zapisuje zmiany, które przyszły z serwera.
+  void saveFromCloud() {
+    _prefs.setString('leaving', jsonEncode(leaving));
+    _save();
+  }
   late String lang;
 
   Strings get s => Strings(lang);
@@ -86,10 +137,17 @@ class AppState extends ChangeNotifier {
 
   void deleteTrip(Trip trip) {
     trips.remove(trip);
+    if (trip.synced) {
+      leaving[trip.uid] = DateTime.now().millisecondsSinceEpoch;
+      _prefs.setString('leaving', jsonEncode(leaving));
+    }
     _save();
   }
 
   void restoreTrip(Trip trip, int index) {
+    // Gdy serwer już usunął podróż, wraca jako nowa.
+    if (leaving.remove(trip.uid) == null && trip.synced) trip.detach();
+    _prefs.setString('leaving', jsonEncode(leaving));
     trips.insert(index.clamp(0, trips.length), trip);
     _save();
   }
@@ -100,6 +158,7 @@ class AppState extends ChangeNotifier {
     } else {
       trip.visited.remove(place.id);
     }
+    trip.stamp(place.id);
     touch(trip);
   }
 
@@ -108,16 +167,37 @@ class AppState extends ChangeNotifier {
       trip.visited.add(place.id);
       trip.plan.add(place.id);
     }
+    trip.stamp(place.id);
+    touch(trip);
+  }
+
+  void rename(Trip trip, String name) {
+    trip
+      ..name = name
+      ..stampName();
+    touch(trip);
+  }
+
+  void setSubs(Trip trip, Set<String> subs) {
+    trip.subs
+      ..clear()
+      ..addAll(subs);
+    trip.stampName();
     touch(trip);
   }
 
   void setRoute(Trip trip, TripRoute? route) {
+    // Samo pobranie ulic nie jest zmianą trasy.
+    final same = route != null && trip.route != null && route.sameWay(trip.route!);
     trip.route = route;
+    if (!same) trip.stampRoute();
     touch(trip);
   }
 
   void addToPlan(Trip trip, Iterable<String> ids) {
-    trip.plan.addAll(ids);
+    for (final id in ids) {
+      if (trip.plan.add(id)) trip.stamp(id);
+    }
     touch(trip);
   }
 

@@ -1,3 +1,5 @@
+import 'backend.dart';
+
 /// Teksty interfejsu po polsku i angielsku.
 class Strings {
   const Strings(this.lang);
@@ -12,10 +14,6 @@ class Strings {
     'Pick a city and what you love. We show you the places, you turn them into a plan.',
   );
   String get myTrips => _t('Moje podróże', 'My trips');
-  String get noTrips => _t(
-    'Tu pojawią się Twoje podróże. Zacznij od wybrania miasta.',
-    'Your trips will show up here. Start by picking a city.',
-  );
   String get interests => _t('Co Cię interesuje?', 'What are you into?');
   String get pickSome => _t('Zaznacz coś, co lubisz', 'Pick something you like');
   String showOnMap(int n) => _t('Pokaż na mapie: ${places(n)}', 'Show on map: ${places(n)}');
@@ -51,6 +49,7 @@ class Strings {
   String get delete => _t('Usuń', 'Delete');
   String get cancel => _t('Anuluj', 'Cancel');
   String get save => _t('Zapisz', 'Save');
+  String get close => _t('Zamknij', 'Close');
   String get undo => _t('Cofnij', 'Undo');
   String get tripName => _t('Nazwa podróży', 'Trip name');
   String get tripDeleted => _t('Usunięto podróż', 'Trip deleted');
@@ -68,11 +67,135 @@ class Strings {
   );
 
   // Profil
-  String get profile => _t('Moje zainteresowania', 'My interests');
+  String get profile => _t('Profil', 'Profile');
   String get profileIntro => _t(
     'To podpowiada nowe podróże i trasy we wszystkich miastach.',
     'This shapes new trips and routes in every city.',
   );
+
+  // Konto i oceny
+  String get account => _t('Konto', 'Account');
+  String get accountWhy => _t(
+    'Z kontem możesz oceniać miejsca, mieć kopię podróży i planować ze znajomymi. Bez konta reszta aplikacji działa tak samo.',
+    'With an account you can rate places, back up your trips and plan with friends. Everything else works without one.',
+  );
+  String get createAccount => _t('Załóż konto', 'Create account');
+  String get nick => _t('Pseudonim', 'Nickname');
+  String get nickHint => _t('3–24 znaki, widoczny przy Twoich ocenach', '3–24 characters, shown next to your ratings');
+  String get changeNick => _t('Zmień pseudonim', 'Change nickname');
+  String get phoneOnly => _t(
+    'Konto jest na razie związane z tym telefonem. Po odinstalowaniu aplikacji nie da się go odzyskać.',
+    'For now the account lives on this phone. If you uninstall the app, it can’t be recovered.',
+  );
+  String get rulesTitle => _t('Zasady społeczności', 'Community rules');
+  String get rules => _t(
+    '• Oceniaj tylko odwiedzone miejsca.\n'
+        '• Bez obrażania, gróźb, treści seksualnych i cudzych danych osobowych.\n'
+        '• Bez reklam i ocen na zamówienie.\n'
+        '• Opinie łamiące zasady można zgłaszać. Mogą zostać ukryte, a konto zablokowane.\n\n'
+        'Twój pseudonim, oceny i opinie są publiczne. Podróże widzą tylko osoby, które do nich zaprosisz.',
+    '• Only rate places you have visited.\n'
+        '• No insults, threats, sexual content or other people’s personal data.\n'
+        '• No ads or paid reviews.\n'
+        '• Reviews that break the rules can be reported. They may be hidden and the account blocked.\n\n'
+        'Your nickname, ratings and reviews are public. Trips are visible only to people you invite.',
+  );
+  String get acceptRules => _t('Akceptuję zasady', 'I accept the rules');
+  String get deleteAccount => _t('Usuń konto', 'Delete account');
+  String get deleteAccountAsk => _t(
+    'Usunąć konto na zawsze? Znikną Twoje oceny i kopia podróży na serwerze. Podróże w tym telefonie zostaną.',
+    'Delete your account for good? Your ratings and the server copy of your trips will be gone. Trips on this phone stay.',
+  );
+  String get accountDeleted => _t('Konto usunięte', 'Account deleted');
+  String get blockedUsers => _t('Zablokowane osoby', 'Blocked people');
+  String get unblock => _t('Odblokuj', 'Unblock');
+  String get nobodyBlocked => _t('Nikogo nie blokujesz.', 'You haven’t blocked anyone.');
+  String get banned => _t(
+    'Konto jest zablokowane za łamanie zasad.',
+    'This account is blocked for breaking the rules.',
+  );
+
+  String get ratings => _t('Oceny', 'Ratings');
+  String get rate => _t('Oceń to miejsce', 'Rate this place');
+  String get editRating => _t('Zmień swoją ocenę', 'Edit your rating');
+  String get noRatings => _t('Nikt jeszcze nie ocenił tego miejsca.', 'Nobody has rated this place yet.');
+  String get ratingsFailed => _t('Nie udało się wczytać ocen.', 'Couldn’t load ratings.');
+  String get opinion => _t('Co warto wiedzieć? (opcjonalnie)', 'What should others know? (optional)');
+  String get you => _t('Ty', 'You');
+  String get hiddenReview => _t('Ukryta po zgłoszeniach', 'Hidden after reports');
+  String get report => _t('Zgłoś opinię', 'Report review');
+  String get reported => _t('Zgłoszono. Dziękujemy.', 'Reported. Thank you.');
+  String get blockUser => _t('Zablokuj osobę', 'Block this person');
+  String get userBlocked => _t('Nie zobaczysz więcej opinii tej osoby.', 'You won’t see this person’s reviews any more.');
+  String get topRated => _t('Najlepiej oceniane', 'Top rated');
+  String starsOf(int n) => _t('$n na 5 gwiazdek', '$n out of 5 stars');
+  String ratingCount(int n) {
+    if (lang != 'pl') return n == 1 ? '1 rating' : '$n ratings';
+    if (n == 1) return '1 ocena';
+    final few = n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14);
+    return '$n ${few ? 'oceny' : 'ocen'}';
+  }
+
+  String reason(String id) => switch (id) {
+    'spam' => _t('Reklama lub spam', 'Ad or spam'),
+    'offensive' => _t('Obraźliwa lub niebezpieczna', 'Offensive or harmful'),
+    'false' => _t('Nieprawdziwa', 'False'),
+    _ => _t('Inny powód', 'Other'),
+  };
+
+  String tag(String id) => switch (id) {
+    'must' => _t('Trzeba zobaczyć', 'Must see'),
+    'calm' => _t('Spokojnie', 'Calm'),
+    'photo' => _t('Dobre na zdjęcia', 'Great for photos'),
+    'rain' => _t('Dobre na deszcz', 'Good in the rain'),
+    'kids' => _t('Z dziećmi', 'Good with kids'),
+    'cheap' => _t('Tanio', 'Cheap'),
+    'pricey' => _t('Drogo', 'Pricey'),
+    'crowded' => _t('Tłoczno', 'Crowded'),
+    'queue' => _t('Kolejki', 'Queues'),
+    'overrated' => _t('Przereklamowane', 'Overrated'),
+    _ => id,
+  };
+
+  String error(Object e) => switch (e is CloudError ? e.code : '') {
+    'offline' => _t('Brak połączenia z serwerem. Spróbuj ponownie później.', 'Can’t reach the server. Try again later.'),
+    'nick_taken' => _t('Ten pseudonim jest już zajęty.', 'That nickname is taken.'),
+    'nick_invalid' => _t('Pseudonim musi mieć od 3 do 24 znaków.', 'The nickname needs 3 to 24 characters.'),
+    'banned' => banned,
+    'too_fast' => _t('Za dużo prób naraz. Odczekaj chwilę.', 'Too many attempts. Wait a moment.'),
+    'bad_code' => _t('Nie ma podróży z takim kodem.', 'There’s no trip with that code.'),
+    'trip_full' => _t('Ta podróż ma już 20 osób.', 'This trip already has 20 people.'),
+    _ => _t('Coś poszło nie tak. Spróbuj ponownie.', 'Something went wrong. Please try again.'),
+  };
+
+  // Wspólne podróże
+  String get shareTrip => _t('Planuj ze znajomymi', 'Plan with friends');
+  String get shareHow => _t(
+    'Każda osoba z kodem widzi i zmienia ten sam plan. Zmiany pojawiają się po kilkudziesięciu sekundach.',
+    'Everyone with the code sees and edits the same plan. Changes show up within about a minute.',
+  );
+  String get shareOn => _t('Utwórz kod zaproszenia', 'Create an invite code');
+  String get shareOff => _t('Wyłącz kod', 'Turn off the code');
+  String get shareOffHint => _t(
+    'Osoby, które już dołączyły, zostają.',
+    'People who already joined stay.',
+  );
+  String get copyInvite => _t('Kopiuj zaproszenie', 'Copy invitation');
+  String get copied => _t('Skopiowano', 'Copied');
+  String invite(String trip, String code) => _t(
+    'Planuj ze mną podróż „$trip” w aplikacji Tropy. Na ekranie głównym wybierz „Mam kod od znajomych” i wpisz kod: $code',
+    'Plan the trip “$trip” with me in the Tropy app. On the home screen choose “I have a code from friends” and enter the code: $code',
+  );
+  String get haveCode => _t('Mam kod od znajomych', 'I have a code from friends');
+  String get joinTrip => _t('Dołącz do podróży', 'Join a trip');
+  String get joinCode => _t('Kod zaproszenia', 'Invite code');
+  String get join => _t('Dołącz', 'Join');
+  String members(List<String> nicks) => _t('W podróży: ${nicks.join(', ')}', 'On this trip: ${nicks.join(', ')}');
+  String get leaveShared => _t(
+    'Opuścić tę wspólną podróż? Inni nadal będą ją mieć.',
+    'Leave this shared trip? The others will keep it.',
+  );
+  String get leave => _t('Opuść', 'Leave');
 
   // Trasa
   String get route => _t('Trasa', 'Route');
@@ -177,6 +300,8 @@ class Strings {
     final few = n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14);
     return '$n ${few ? 'miejsca' : 'miejsc'}';
   }
+
+  String decimal(double value) => lang == 'pl' ? value.toStringAsFixed(1).replaceAll('.', ',') : value.toStringAsFixed(1);
 
   String distance(double meters) {
     if (meters < 950) return '${(meters / 50).round() * 50} m';

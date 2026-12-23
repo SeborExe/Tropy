@@ -21,10 +21,7 @@ class _InterestsScreenState extends State<InterestsScreen> {
   late final Map<String, int> _counts = widget.state.catalog.countsIn(widget.trip.cityId);
 
   void _done() {
-    widget.trip.subs
-      ..clear()
-      ..addAll(_selected);
-    widget.state.touch(widget.trip);
+    widget.state.setSubs(widget.trip, _selected);
     // Pierwszy wybór zapamiętujemy jako profil. Potem zmienia się go na ekranie profilu.
     if (widget.state.interests.isEmpty) widget.state.setInterests(_selected);
     final navigator = Navigator.of(context);

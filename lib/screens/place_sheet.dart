@@ -5,6 +5,7 @@ import '../app_state.dart';
 import '../look.dart';
 import '../models.dart';
 import '../route_builder.dart';
+import 'reviews.dart';
 
 Future<void> showPlaceSheet(
   BuildContext context, {
@@ -132,6 +133,7 @@ class PlaceDetails extends StatelessWidget {
           if (web != null) _row(Icons.public, s.website, note: Uri.tryParse(web)?.host, onTap: () => _open(context, web)),
           if (wiki != null) _row(Icons.menu_book_outlined, 'Wikipedia', onTap: () => _open(context, wiki)),
           if (!place.verified) _row(Icons.info_outline, s.unverified),
+          if (state.cloud.enabled) ReviewSection(state: state, place: place, cityId: trip.cityId),
           if (!place.curated)
             _row(
               Icons.flag_outlined,

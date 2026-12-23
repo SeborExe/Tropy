@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../app_state.dart';
+import 'account.dart';
 import 'interest_picker.dart';
 
 /// Zainteresowania użytkownika. Każda zmiana zapisuje się od razu.
@@ -20,7 +21,13 @@ class ProfileScreen extends StatelessWidget {
           state: state,
           selected: state.interests,
           onChanged: (value) => state.setInterests({...value}),
-          header: Text(state.s.profileIntro),
+          header: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (state.cloud.enabled) AccountCard(state: state),
+              Text(state.s.profileIntro),
+            ],
+          ),
         ),
       ),
     ),

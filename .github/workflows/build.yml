@@ -43,7 +43,7 @@ jobs:
       - name: Klucz testowy
         run: mkdir -p ~/.android && cp tools/test.keystore ~/.android/debug.keystore
 
-      - run: flutter build apk --release --build-number=${{ github.run_number }}
+      - run: flutter build apk --release --dart-define-from-file=supabase/public.json --build-number=${{ github.run_number }}
 
       - uses: actions/upload-artifact@v7
         with:

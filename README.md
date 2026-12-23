@@ -30,7 +30,7 @@ Potrzebne: Flutter 3.50 lub nowszy, Android Studio i Java 21 (wymaga jej bibliot
 python3 tools/setup_android.py   # tylko gdy nie ma jeszcze folderu android/
 flutter pub get
 flutter test
-flutter run
+flutter run --dart-define-from-file=supabase/public.json
 ```
 
 ## Gdzie co jest
@@ -46,6 +46,9 @@ flutter run
 | `lib/route_planner.dart` | Algorytm wyznaczania trasy |
 | `lib/route_builder.dart` | Dobór miejsc do trasy: zainteresowania, polecane, głód |
 | `lib/street_router.dart` | Drogi ulicami (OSRM) i wyszukiwarka adresów (Photon) |
+| `lib/cloud.dart` | Konto, oceny i synchronizacja podróży |
+| `lib/backend.dart` | Połączenie z Supabase |
+| `supabase/` | Baza: tabele, zasady i ich testy |
 | `lib/opening_hours.dart` | Czytanie godzin otwarcia z OpenStreetMap |
 
 ### Nowe miasto
@@ -66,6 +69,22 @@ Miejsca odświeżysz tym samym zadaniem, wpisując id miast, np. `tokyo kyoto`. 
 - Przejazdy komunikacją są szacowane, a czas wizyty to typowa wartość dla podkategorii (`MINUTES` w `tools/build_taxonomy.py`).
 - Dalej niż 45 km od centrum miasta trasa zaczyna się na środku mapy.
 
+## Konta, oceny i wspólne podróże
+
+Serwerem jest Supabase. Adres i **klucz publiczny** są w `supabase/public.json`; gdy pola są puste, aplikacja działa bez kont. Klucza `secret` ani `service_role` nigdy nie wpisuj do repozytorium.
+
+- Aplikacja nie ma dostępu do tabel, tylko do funkcji z `supabase/migrations`. To one pilnują zasad: kto co może zmienić, limitów i ukrywania zgłoszonych opinii.
+- Telefon jest źródłem prawdy. Zmiany w podróży mają znacznik czasu i łączą się miejsce po miejscu, więc dwie osoby mogą planować naraz.
+- Nowe zmiany w bazie dopisuj jako kolejny plik w `supabase/migrations`, nie w istniejącym.
+- `supabase start && supabase test db` sprawdza zasady na własnym komputerze (potrzebny Docker). To samo robi zadanie **Testy bazy**.
+
+### Moderacja
+
+Opinia zgłoszona przez 3 różne osoby znika sama. Zgłoszenia przejrzysz w Supabase w **Table Editor → reports**. Ręcznie:
+
+- ukrycie albo przywrócenie opinii: pole `hidden` w tabeli `reviews`,
+- blokada osoby: pole `banned` w tabeli `profiles`.
+
 ## Import: co trafia do aplikacji
 
 Każda podkategoria ma w mieście do 150 miejsc. Wygrywają te najlepiej opisane w OSM (strona, godziny, wpis w Wikidanych). **To nie jest ranking jakości**, tylko kompletności danych.
@@ -83,3 +102,5 @@ Każda podkategoria ma w mieście do 150 miejsc. Wygrywają te najlepiej opisane
 ## Źródła i licencje
 
 Mapa: OpenFreeMap © OpenMapTiles. Dane: © autorzy OpenStreetMap, licencja ODbL. Krótkie opisy: Wikidane, CC0. Drogi: OSRM na serwerze FOSSGIS. Adresy: Photon (komoot). Informacja o źródłach musi pozostać widoczna w aplikacji.
+- Zrób stronę z polityką prywatności i prośbą o usunięcie konta. Google wymaga obu, usuwanie w samej aplikacji już jest.
+- Zrób własną kopię bazy: darmowy plan Supabase jej nie obejmuje.

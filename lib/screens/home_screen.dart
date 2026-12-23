@@ -3,14 +3,25 @@ import 'package:material_ui/material_ui.dart';
 import '../app_state.dart';
 import '../look.dart';
 import '../models.dart';
+import 'account.dart';
 import 'interests_screen.dart';
 import 'map_screen.dart';
 import 'profile_screen.dart';
+import 'share.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key, required this.state});
 
   final AppState state;
+
+  Future<void> _join(BuildContext context) async {
+    if (!await ensureAccount(context, state) || !context.mounted) return;
+    final trip = await showJoinDialog(context, state);
+    if (trip == null || !context.mounted) return;
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => MapScreen(state: state, trip: trip)),
+    );
+  }
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
@@ -36,16 +47,28 @@ class HomeScreen extends StatelessWidget {
         body: ListView(
           padding: EdgeInsets.fromLTRB(16, 8, 16, 32 + MediaQuery.paddingOf(context).bottom),
           children: [
+            // Kto ma już podróże, najczęściej do nich wraca, więc są pierwsze.
+            if (state.trips.isNotEmpty) ...[
+              Text(s.myTrips, style: text.headlineMedium?.copyWith(fontWeight: FontWeight.w800)),
+              const SizedBox(height: 12),
+              for (final trip in state.trips) _TripTile(key: ValueKey(trip.id), state: state, trip: trip),
+              const SizedBox(height: 24),
+            ],
             Text(s.where, style: text.headlineMedium?.copyWith(fontWeight: FontWeight.w800)),
             const SizedBox(height: 8),
             Text(s.intro, style: text.bodyLarge),
-            const SizedBox(height: 20),
+            if (state.cloud.enabled)
+              Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: TextButton.icon(
+                  icon: const Icon(Icons.group_add_outlined),
+                  label: Text(s.haveCode),
+                  onPressed: () => _join(context),
+                ),
+              )
+            else
+              const SizedBox(height: 20),
             for (final city in state.catalog.cities) _CityCard(state: state, city: city),
-            const SizedBox(height: 20),
-            Text(s.myTrips, style: text.titleLarge?.copyWith(fontWeight: FontWeight.w700)),
-            const SizedBox(height: 8),
-            if (state.trips.isEmpty) Text(s.noTrips, style: text.bodyMedium),
-            for (final trip in state.trips) _TripTile(key: ValueKey(trip.id), state: state, trip: trip),
             const SizedBox(height: 28),
             Text(s.credits, style: text.bodySmall),
           ],
@@ -122,7 +145,20 @@ class _TripTile extends StatelessWidget {
   final AppState state;
   final Trip trip;
 
-  void _delete(BuildContext context) {
+  Future<void> _delete(BuildContext context) async {
+    if (trip.members.length > 1) {
+      final sure = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          content: Text(state.s.leaveShared),
+          actions: [
+            TextButton(onPressed: () => Navigator.of(context).pop(false), child: Text(state.s.cancel)),
+            FilledButton(onPressed: () => Navigator.of(context).pop(true), child: Text(state.s.leave)),
+          ],
+        ),
+      );
+      if (sure != true || !context.mounted) return;
+    }
     final index = state.trips.indexOf(trip);
     final messenger = ScaffoldMessenger.of(context);
     state.deleteTrip(trip);
@@ -153,6 +189,7 @@ class _TripTile extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(state.s.visitedOf(trip.visited.length, all)),
+            if (trip.members.length > 1) Text(state.s.members(trip.members)),
             const SizedBox(height: 6),
             LinearProgressIndicator(
               value: all == 0 ? 0 : trip.visited.length / all,

@@ -1,10 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:maplibre_gl/maplibre_gl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app_state.dart';
+import 'backend.dart';
 import 'catalog.dart';
+import 'config.dart';
 import 'look.dart';
 import 'screens/home_screen.dart';
 import 'strings.dart';
@@ -13,14 +17,25 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   try {
     // Serwer map prosi, żeby aplikacje się przedstawiały.
-    await setHttpHeaders({'User-Agent': 'Tropy/0.3 (Android)'});
+    await setHttpHeaders({'User-Agent': 'Tropy/0.4 (Android)'});
   } on Object catch (e) {
     debugPrint('User-Agent: $e');
   }
   runApp(TropyApp(state: _load()));
 }
 
-Future<AppState> _load() async => AppState(await Catalog.load(), await SharedPreferences.getInstance());
+Future<AppState> _load() async {
+  Backend? backend;
+  try {
+    backend = await SupabaseBackend.start(supabaseUrl, supabaseKey);
+  } on Object catch (e) {
+    // Bez serwera aplikacja działa dalej, tylko bez ocen.
+    debugPrint('Supabase: $e');
+  }
+  final state = AppState(await Catalog.load(), await SharedPreferences.getInstance(), backend);
+  unawaited(state.cloud.restore());
+  return state;
+}
 
 class TropyApp extends StatelessWidget {
   const TropyApp({super.key, required this.state});

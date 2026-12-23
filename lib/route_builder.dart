@@ -70,6 +70,9 @@ class RouteBuilder {
     var v = 1.0;
     v += p.curated ? 4 : min(p.score, 12) / 3;
     if (p.subs.any(state.interests.contains)) v += 1;
+    // Oceny innych: od -2 za słabe do +5 za świetne i wielokrotnie ocenione.
+    final rating = state.rating(p.id);
+    if (rating != null) v += ((rating.fair - 3.7) * 4).clamp(-2.0, 5.0);
     final habit = p.subs.map((s) => affinity[s] ?? 0).fold(0, max);
     v += min(habit, 5) * 0.3;
     // Odrobina losu: „Inna propozycja” ma dawać inną trasę.
