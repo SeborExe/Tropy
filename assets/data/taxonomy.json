@@ -742,10 +742,12 @@
     "osm": [
      {
       "tourism": "artwork",
-      "name": "~([Kk]rasnal|[Kk]rasno|[Dd]warf)"
+      "artwork_type": "dwarf",
+      "name": "*"
      }
     ],
-    "min": 5
+    "min": 5,
+    "cap": 1000
    },
    {
     "id": "cemetery",

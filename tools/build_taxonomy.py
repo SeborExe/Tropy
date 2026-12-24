@@ -83,8 +83,8 @@ CATS = [
         ("faith", "Meczety, synagogi i inne", "Mosques, synagogues & more", [{"amenity": "place_of_worship", "religion": ["muslim", "jewish", "hindu", "sikh", "confucian", "taoist"]}], W),
         ("palace", "Pałace i zamki", "Palaces & castles", [{"historic": ["castle", "palace", "manor", "city_gate"]}], W),
         ("monument", "Pomniki i zabytki", "Monuments & heritage", [{"historic": ["monument", "memorial", "ruins", "archaeological_site", "tomb"]}], W),
-        # Tylko Wrocław. Reguła z nazwy, bo krasnale nie mają haseł w Wikidanych.
-        ("dwarf", "Wrocławskie krasnale", "Wrocław dwarfs", [{"tourism": "artwork", "name": "~([Kk]rasnal|[Kk]rasno|[Dd]warf)"}]),
+        # W praktyce tylko Wrocław: w OSM jest ich tam prawie 700, dlatego limit jest wyższy niż zwykle.
+        ("dwarf", "Wrocławskie krasnale", "Wrocław dwarfs", [{"tourism": "artwork", "artwork_type": "dwarf", "name": "*"}], {"cap": 1000}),
         ("cemetery", "Słynne cmentarze", "Famous cemeteries", [{"landuse": "cemetery"}, {"amenity": "grave_yard"}], W),
     ]),
     ("culture", "Muzea i kultura", "Museums & culture", "#B0457B", [
@@ -163,6 +163,12 @@ CITIES = [
      "Wielkie muzea, tapas i zachody słońca", "Great museums, tapas and sunsets"),
 ]
 
+# Rozmiar mapy offline w MB: kafelki do przyblizenia 14 (zmierzone na probce) i ok. 4 MB napisow.
+OFFLINE_MB = {"tokyo": 45, "kyoto": 20, "seoul": 35, "paris": 33, "osaka": 32, "fukuoka": 16, "busan": 12, "incheon": 9,
+              "beijing": 14, "shanghai": 13, "warsaw": 28, "wroclaw": 16, "madrid": 22}
+# OpenFreeMap pozwala na 50 MB w jednym pobraniu. Gdzie calosc sie nie miesci, dokladna mapa jest tylko w srodku.
+OFFLINE_DETAIL = {"tokyo": (35.60, 139.64, 35.78, 139.84)}
+
 
 def main():
     out = Path(__file__).resolve().parent.parent / "assets" / "data"
@@ -178,7 +184,8 @@ def main():
     assert len(ids) == len(set(ids)), "powtorzone id podkategorii"
     assert set(MINUTES_SUB) <= set(ids) and set(MINUTES) == {c["id"] for c in cats}
     cities = [{"id": i, "pl": pl, "en": en, "native": nat, "countryPl": cp, "countryEn": ce, "color": col,
-               "center": list(cen), "bbox": list(bb), "tagPl": tp, "tagEn": te}
+               "center": list(cen), "bbox": list(bb), "tagPl": tp, "tagEn": te, "mb": OFFLINE_MB[i],
+               **({"detail": list(OFFLINE_DETAIL[i])} if i in OFFLINE_DETAIL else {})}
               for i, pl, en, nat, cp, ce, col, cen, bb, tp, te in CITIES]
     for name_, data in (("taxonomy", cats), ("cities", cities)):
         (out / f"{name_}.json").write_text(json.dumps(data, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
