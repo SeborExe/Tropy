@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../app_state.dart';
 import '../look.dart';
 import '../models.dart';
+import '../strings.dart';
 
 /// Najdłuższa podróż. Tego samego limitu pilnuje baza.
 const maxDays = 30;
@@ -42,20 +43,6 @@ class _DaysFormState extends State<DaysForm> {
   late int _count = widget.trip.dayCount > 0 ? widget.trip.dayCount : 3;
   late DateTime? _first = widget.trip.firstDay;
 
-  Future<void> _pickDate() async {
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    final initial = _first ?? today;
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: initial,
-      firstDate: initial.isBefore(today) ? initial : today,
-      lastDate: DateTime(now.year + 3, 12, 31),
-      helpText: widget.state.s.firstDay,
-    );
-    if (picked != null && mounted) setState(() => _first = picked);
-  }
-
   void _done(Arrange arrange, {int? count}) =>
       Navigator.of(context).pop(DaysChoice(count: count ?? _count, first: _first, arrange: arrange));
 
@@ -66,7 +53,6 @@ class _DaysFormState extends State<DaysForm> {
     final text = Theme.of(context).textTheme;
     final muted = Theme.of(context).colorScheme.onSurfaceVariant;
     final assigned = trip.plan.any((id) => trip.dayFor(id) != null);
-    final first = _first;
     return SingleChildScrollView(
       padding: EdgeInsets.fromLTRB(20, 0, 20, 20 + MediaQuery.paddingOf(context).bottom),
       child: Column(
@@ -76,39 +62,9 @@ class _DaysFormState extends State<DaysForm> {
           const SizedBox(height: 6),
           Text(s.daysHint, style: text.bodyMedium?.copyWith(color: muted)),
           const SizedBox(height: 14),
-          Row(
-            children: [
-              Expanded(child: Text(s.dayCount, style: text.titleMedium)),
-              IconButton.outlined(
-                tooltip: s.fewerDays,
-                icon: const Icon(Icons.remove),
-                onPressed: _count > 1 ? () => setState(() => _count--) : null,
-              ),
-              SizedBox(
-                width: 48,
-                child: Text('$_count', textAlign: TextAlign.center, style: text.titleLarge),
-              ),
-              IconButton.outlined(
-                tooltip: s.moreDays,
-                icon: const Icon(Icons.add),
-                onPressed: _count < maxDays ? () => setState(() => _count++) : null,
-              ),
-            ],
-          ),
+          DayCountField(s: s, count: _count, onChanged: (count) => setState(() => _count = count)),
           const SizedBox(height: 6),
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text(s.firstDay, style: text.titleMedium),
-            subtitle: Text(first == null ? s.noDate : s.longDate(first)),
-            trailing: first == null
-                ? const Icon(Icons.calendar_month_outlined)
-                : IconButton(
-                    tooltip: s.clearDate,
-                    icon: const Icon(Icons.close),
-                    onPressed: () => setState(() => _first = null),
-                  ),
-            onTap: _pickDate,
-          ),
+          FirstDayField(s: s, day: _first, onChanged: (day) => setState(() => _first = day)),
           const SizedBox(height: 16),
           if (assigned) ...[
             FilledButton.icon(
@@ -133,6 +89,76 @@ class _DaysFormState extends State<DaysForm> {
             TextButton(onPressed: () => _done(Arrange.nothing, count: 0), child: Text(s.removeDays)),
         ],
       ),
+    );
+  }
+}
+
+/// Liczba dni z przyciskami minus i plus.
+class DayCountField extends StatelessWidget {
+  const DayCountField({super.key, required this.s, required this.count, required this.onChanged});
+
+  final Strings s;
+  final int count;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Row(
+      children: [
+        Expanded(child: Text(s.dayCount, style: text.titleMedium)),
+        IconButton.outlined(
+          tooltip: s.fewerDays,
+          icon: const Icon(Icons.remove),
+          onPressed: count > 1 ? () => onChanged(count - 1) : null,
+        ),
+        SizedBox(
+          width: 48,
+          child: Text('$count', textAlign: TextAlign.center, style: text.titleLarge),
+        ),
+        IconButton.outlined(
+          tooltip: s.moreDays,
+          icon: const Icon(Icons.add),
+          onPressed: count < maxDays ? () => onChanged(count + 1) : null,
+        ),
+      ],
+    );
+  }
+}
+
+/// Data pierwszego dnia, którą można pominąć.
+class FirstDayField extends StatelessWidget {
+  const FirstDayField({super.key, required this.s, required this.day, required this.onChanged});
+
+  final Strings s;
+  final DateTime? day;
+  final ValueChanged<DateTime?> onChanged;
+
+  Future<void> _pick(BuildContext context) async {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final initial = day ?? today;
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: initial,
+      firstDate: initial.isBefore(today) ? initial : today,
+      lastDate: DateTime(now.year + 3, 12, 31),
+      helpText: s.firstDay,
+    );
+    if (picked != null && context.mounted) onChanged(picked);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final first = day;
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      title: Text(s.firstDay, style: Theme.of(context).textTheme.titleMedium),
+      subtitle: Text(first == null ? s.noDate : s.longDate(first)),
+      trailing: first == null
+          ? const Icon(Icons.calendar_month_outlined)
+          : IconButton(tooltip: s.clearDate, icon: const Icon(Icons.close), onPressed: () => onChanged(null)),
+      onTap: () => _pick(context),
     );
   }
 }

@@ -13,6 +13,8 @@ class FakeServer {
   /// Miejsce -> autor -> ocena w postaci z serwera.
   final Map<String, Map<String, Map<String, dynamic>>> reviews = {};
   final Map<String, Map<String, Map<String, dynamic>>> trips = {};
+  /// Podróż -> osoba -> głosy.
+  final Map<String, Map<String, Map<String, List<int>>>> votes = {};
   int _next = 0;
 
   String newUser() => 'u${_next++}';
@@ -67,6 +69,9 @@ class FakeBackend implements Backend {
     userId = server.newUser();
     server.google[userId!] = token;
   }
+
+  /// Baza sprzed wersji 0.10 nie ma funkcji do głosowania.
+  bool knowsVotes = true;
 
   /// Udaje błąd przy zapisie oceny.
   bool failSave = false;
@@ -132,13 +137,23 @@ class FakeBackend implements Backend {
         final id = params['p_id']! as String;
         mine[id] = params['p_doc']! as Map<String, dynamic>;
         return row(id);
+      case 'vote_trip' when knowsVotes:
+        final id = params['p_id']! as String;
+        final all = server.votes.putIfAbsent(id, () => {});
+        all.putIfAbsent(me, () => {}).addAll(params['p_votes']! as Map<String, List<int>>);
+        return {
+          ...row(id),
+          'voters': [
+            for (final MapEntry(:key, :value) in all.entries) {'id': key, 'nick': server.nicks[key], 'votes': value},
+          ],
+        };
       case 'leave_trip':
         mine.remove(params['p_id']);
         return null;
       case 'my_trips':
         return [for (final id in mine.keys) row(id)];
       default:
-        throw CloudError('nieznane: $function');
+        throw CloudError(function == 'vote_trip' ? 'server' : 'nieznane: $function');
     }
   }
 }

@@ -18,7 +18,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   try {
     // Serwer map prosi, żeby aplikacje się przedstawiały.
-    await setHttpHeaders({'User-Agent': 'Tropy/0.9 (Android)'});
+    await setHttpHeaders({'User-Agent': 'Tropy/0.10 (Android)'});
   } on Object catch (e) {
     debugPrint('User-Agent: $e');
   }

@@ -11,6 +11,7 @@ import 'package:tropy/app_state.dart';
 import 'package:tropy/backend.dart';
 import 'package:tropy/catalog.dart';
 import 'package:tropy/config.dart';
+import 'package:tropy/models.dart';
 import 'package:tropy/review_photo.dart';
 
 final _backends = Expando<SupabaseBackend>();
@@ -134,12 +135,31 @@ void main() {
     await guest.cloud.loadRatings('tokyo', force: true);
     expect((guest.rating(place.id)!.photo, guest.rating(place.id)!.photoBy), (had.last, 'Ania$stamp'));
 
+    // Każdy głosuje u siebie, a wyniki widzą oboje, także po wyłączeniu i włączeniu aplikacji
+    ania.vote(trip, place.id, Vote.must);
+    bartek
+      ..vote(joined, place.id, Vote.no)
+      ..vote(joined, other.id, Vote.want);
+    await ania.cloud.syncTrip(trip);
+    await bartek.cloud.syncTrip(joined);
+    await ania.cloud.syncTrip(trip);
+    expect((trip.votesDirty, joined.votesDirty), (false, false));
+    expect(trip.friends.single.nick, 'Bartek$stamp');
+    expect(trip.friends.single.votes, {place.id: Vote.no, other.id: Vote.want});
+    expect(joined.friends.single.votes, {place.id: Vote.must});
+    expect(trip.voteOf(place.id), Vote.must);
+    bartek.vote(joined, place.id, Vote.none);
+    await bartek.cloud.syncAll();
+    await ania.cloud.syncAll();
+    expect(trip.friends.single.votes[place.id], Vote.none);
+
     // Usunięcie konta zostawia podróż drugiej osobie i w telefonie
     await ania.cloud.deleteAccount();
     expect(ania.cloud.account, isNull);
     expect(ania.trips.single.synced, isFalse);
     await bartek.cloud.syncAll();
     expect(bartek.trips.single.members, ['Bartek$stamp']);
+    expect(bartek.trips.single.friends, isEmpty);
     await guest.cloud.loadRatings('tokyo', force: true);
     expect(guest.rating(place.id), isNull);
 

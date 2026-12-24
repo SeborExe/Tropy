@@ -88,6 +88,8 @@ class Cloud {
   Timer? _timer;
   Future<void> _queue = Future.value();
   final Map<String, DateTime> _statsAt = {};
+  /// Baza sprzed wersji 0.10 nie zna głosów: czekają wtedy w telefonie.
+  bool _votesWork = true;
   DateTime _notBefore = DateTime.fromMillisecondsSinceEpoch(0);
 
   /// Czy aplikacja jest w ogóle podłączona do serwera.
@@ -331,9 +333,11 @@ class Cloud {
 
   // ---------- podróże ----------
 
+  bool _waiting(Trip trip) => trip.needsSync || trip.votesDirty && _votesWork;
+
   void _localChange() {
     if (!canSync) return;
-    final waiting = _state.trips.any((t) => t.needsSync) || _state.leaving.isNotEmpty;
+    final waiting = _state.trips.any(_waiting) || _state.leaving.isNotEmpty;
     if (!waiting || (_timer?.isActive ?? false)) return;
     // Usunięcie czeka dłużej, żeby można je było cofnąć.
     final pause = _notBefore.difference(DateTime.now());
@@ -361,7 +365,7 @@ class Cloud {
         _state.leaving.remove(uid);
         _state.saveFromCloud();
       }
-      for (final trip in _state.trips.where((t) => t.needsSync).toList()) {
+      for (final trip in _state.trips.where(_waiting).toList()) {
         try {
           await _sync(trip);
         } on CloudError catch (e) {
@@ -404,6 +408,7 @@ class Cloud {
       if (trip.revision == revision) trip.needsSync = false;
       trip.synced = true;
       _apply((row! as Map).cast<String, dynamic>(), into: trip);
+      if (trip.votesDirty && _votesWork) await _sendVotes(trip);
       _state.saveFromCloud();
     } on CloudError catch (e) {
       if (e.code == 'not_member') {
@@ -413,6 +418,19 @@ class Cloud {
       } else {
         rethrow;
       }
+    }
+  }
+
+  Future<void> _sendVotes(Trip trip) async {
+    final revision = trip.voteRevision;
+    try {
+      final row = await _call('vote_trip', {'p_id': trip.uid, 'p_votes': trip.votesDoc()});
+      if (trip.voteRevision == revision) trip.votesDirty = false;
+      _apply((row! as Map).cast<String, dynamic>(), into: trip);
+    } on CloudError catch (e) {
+      if (e.code == 'offline' || e.code == 'not_member') rethrow;
+      debugPrint('Głosy: $e');
+      _votesWork = false;
     }
   }
 
@@ -435,6 +453,9 @@ class Cloud {
       ..synced = true
       ..code = row['code'] as String?
       ..members = (row['members'] as List? ?? const []).cast<String>();
+    if (row['voters'] case final List<dynamic> voters) {
+      trip.mergeVotes([for (final v in voters) (v as Map).cast<String, dynamic>()], account?.id);
+    }
     return trip;
   }
 

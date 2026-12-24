@@ -53,6 +53,7 @@ flutter run --dart-define-from-file=supabase/public.json
 | `supabase/` | Baza: tabele, zasady i ich testy |
 | `lib/day_planner.dart` | Rozkładanie planu na dni |
 | `lib/offline.dart` | Miasta pobrane na wyjazd: mapa i zdjęcia bez internetu |
+| `lib/voting.dart` | Głosowanie: talia miejsc i wybór tych, które trafią do planu |
 | `lib/collections.dart` | Kolekcje do odhaczania, np. wrocławskie krasnale |
 | `lib/opening_hours.dart` | Czytanie godzin otwarcia z OpenStreetMap |
 
@@ -95,6 +96,10 @@ Miejsca, opisy i plan są w aplikacji zawsze. `lib/offline.dart` dokłada do nic
 ### Kolekcje
 
 Kolekcja pojawia się sama, gdy miasto ma dość pasujących miejsc (`lib/collections.dart`). Znalezione miejsca są wspólne dla wszystkich podróży do miasta. Krasnale pochodzą z OpenStreetMap (`artwork_type=dwarf`).
+
+### Głosowanie we wspólnej podróży
+
+Każdy głosuje na swoim telefonie: nie, chcę albo koniecznie. Talia (`ballot` w `lib/voting.dart`) jest u wszystkich ta sama: najpierw plan, potem wybory znajomych, na koniec polecane miejsca z zainteresowań podróży. `choosePlaces` wybiera miejsca tak, że każde kolejne spełnione życzenie tej samej osoby liczy się mniej, a `splitDays` pilnuje, żeby każdy dzień miał coś dla każdego. Głosy są w bazie przy członku podróży (`trip_members.votes`), zmienić można tylko swoje.
 
 ### Plan z podziałem na dni
 

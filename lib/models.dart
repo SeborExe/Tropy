@@ -389,6 +389,46 @@ String newUuid() {
       '${hex.substring(16, 20)}-${hex.substring(20)}';
 }
 
+/// Głos na miejsce we wspólnej podróży. Kolejność odpowiada numerom w bazie.
+enum Vote {
+  none(0),
+  no(0),
+  want(1),
+  must(3);
+
+  const Vote(this.weight);
+
+  /// Ile znaczy przy układaniu planu.
+  final int weight;
+
+  static Vote of(num index) => values[index.toInt().clamp(0, values.length - 1)];
+}
+
+/// Głosy innej osoby z podróży.
+class FriendVotes {
+  const FriendVotes({required this.id, required this.nick, required this.votes});
+
+  factory FriendVotes.fromJson(Map<String, dynamic> json) => FriendVotes(
+    id: json['id'] as String,
+    nick: json['nick'] as String,
+    votes: {
+      for (final MapEntry(:key, :value) in (json['votes'] as Map).entries)
+        // Z serwera głos przychodzi razem z czasem.
+        key as String: Vote.of(value is List ? value.first as num : value as num),
+    },
+  );
+
+  final String id;
+  final String nick;
+  final Map<String, Vote> votes;
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'nick': nick,
+    'votes': {for (final MapEntry(:key, :value) in votes.entries) key: value.index},
+  };
+}
+
 /// Podróż. Każda zmiana ma swój czas, dzięki czemu wersje z kilku telefonów da się połączyć:
 /// przy każdym miejscu, nazwie i trasie wygrywa zmiana nowsza.
 class Trip {
@@ -413,6 +453,9 @@ class Trip {
     this.firstDay,
     this.daysTime = 0,
     Map<String, int>? dayOf,
+    Map<String, (Vote, int)>? myVotes,
+    this.votesDirty = false,
+    this.friends = const [],
   }) : subs = subs ?? {},
        plan = plan ?? {},
        visited = visited ?? {},
@@ -421,7 +464,8 @@ class Trip {
        routeTime = routeTime ?? (route == null ? 0 : created.millisecondsSinceEpoch),
        times = times ?? {},
        members = members ?? const [],
-       dayOf = dayOf ?? {} {
+       dayOf = dayOf ?? {},
+       myVotes = myVotes ?? {} {
     // Podróże z wersji 0.3 nie mają czasów zmian.
     for (final id in {...this.plan, ...this.visited}) {
       this.times.putIfAbsent(id, () => created.millisecondsSinceEpoch);
@@ -451,7 +495,18 @@ class Trip {
     firstDay: DateTime.tryParse(json['firstDay'] as String? ?? ''),
     daysTime: json['daysTime'] as int? ?? 0,
     dayOf: (json['dayOf'] as Map?)?.cast<String, int>(),
+    // Głosowanie jest od wersji 0.10.
+    myVotes: _votes(json['myVotes'] as Map?),
+    votesDirty: json['votesDirty'] as bool? ?? false,
+    friends: [
+      for (final f in (json['friends'] as List? ?? const []).cast<Map<String, dynamic>>()) FriendVotes.fromJson(f),
+    ],
   );
+
+  static Map<String, (Vote, int)> _votes(Map<dynamic, dynamic>? json) => {
+    for (final MapEntry(:key, :value) in (json ?? const {}).entries)
+      key as String: (Vote.of((value as List)[0] as num), (value[1] as num).toInt()),
+  };
 
   /// Podróż pobrana z serwera.
   factory Trip.fromDoc(String uid, Map<String, dynamic> doc) => Trip(
@@ -497,6 +552,44 @@ class Trip {
 
   /// Dzień (od 1) przypisany miejscom z planu. Czytaj przez [dayFor].
   final Map<String, int> dayOf;
+
+  /// Moje głosy z czasem oddania. Czytaj przez [voteOf].
+  final Map<String, (Vote, int)> myVotes;
+
+  /// Czy są głosy, których nie ma jeszcze na serwerze.
+  bool votesDirty;
+
+  /// Głosy pozostałych osób, ostatnio pobrane z serwera.
+  List<FriendVotes> friends;
+
+  Vote voteOf(String placeId) => myVotes[placeId]?.$1 ?? Vote.none;
+
+  void vote(String placeId, Vote value) {
+    myVotes[placeId] = (value, _next(myVotes[placeId]?.$2 ?? 0));
+    votesDirty = true;
+    voteRevision++;
+  }
+
+  /// Rośnie z każdym moim głosem.
+  int voteRevision = 0;
+
+  Map<String, List<int>> votesDoc() => {
+    for (final MapEntry(:key, :value) in myVotes.entries) key: [value.$1.index, value.$2],
+  };
+
+  /// Przyjmuje głosy z serwera. Swoje, np. z drugiego telefonu, łączy według czasu.
+  void mergeVotes(List<Map<String, dynamic>> voters, String? me) {
+    friends = [
+      for (final v in voters)
+        if (v['id'] != me) FriendVotes.fromJson(v),
+    ];
+    for (final v in voters) {
+      if (v['id'] != me) continue;
+      for (final MapEntry(:key, :value) in _votes(v['votes'] as Map).entries) {
+        if (value.$2 > (myVotes[key]?.$2 ?? 0)) myVotes[key] = value;
+      }
+    }
+  }
 
   bool needsSync;
 
@@ -561,6 +654,8 @@ class Trip {
     needsSync = true;
     code = null;
     members = const [];
+    friends = const [];
+    votesDirty = myVotes.isNotEmpty;
   }
 
   /// Wersja dla serwera, bez pobranych ulic, bo każdy telefon pobiera je sam.
@@ -655,5 +750,7 @@ class Trip {
       'daysTime': daysTime,
       'dayOf': dayOf,
     },
+    if (myVotes.isNotEmpty) ...{'myVotes': votesDoc(), 'votesDirty': votesDirty},
+    if (friends.isNotEmpty) 'friends': [for (final f in friends) f.toJson()],
   };
 }

@@ -9,6 +9,7 @@ import 'cloud.dart';
 import 'models.dart';
 import 'offline.dart';
 import 'strings.dart';
+import 'voting.dart';
 
 /// Język i podróże użytkownika, zapisywane w telefonie.
 class AppState extends ChangeNotifier {
@@ -153,6 +154,36 @@ class AppState extends ChangeNotifier {
       _prefs.setString('leaving', jsonEncode(leaving));
     }
     _save();
+  }
+
+  void vote(Trip trip, String placeId, Vote value) {
+    if (trip.voteOf(placeId) == value) return;
+    trip.vote(placeId, value);
+    touch(trip);
+  }
+
+  /// Wszyscy głosujący: najpierw ja, potem reszta w kolejności dołączenia.
+  List<Voter> votersOf(Trip trip) => [
+    Voter(
+      id: cloud.account?.id ?? '',
+      nick: cloud.account?.nick ?? s.you,
+      me: true,
+      votes: {for (final MapEntry(:key, :value) in trip.myVotes.entries) key: value.$1},
+    ),
+    for (final f in trip.friends) Voter(id: f.id, nick: f.nick, votes: f.votes),
+  ];
+
+  /// Zmienia zawartość planu, z [dayOf] razem z dniami miejsc.
+  void setPlan(Trip trip, Set<String> ids, {Map<String, int?> dayOf = const {}}) {
+    for (final id in {...trip.plan, ...ids}) {
+      final day = dayOf[id];
+      final same = trip.plan.contains(id) == ids.contains(id) && (!dayOf.containsKey(id) || trip.dayOf[id] == day);
+      if (same) continue;
+      ids.contains(id) ? trip.plan.add(id) : trip.plan.remove(id);
+      if (dayOf.containsKey(id)) day == null ? trip.dayOf.remove(id) : trip.dayOf[id] = day;
+      trip.stamp(id);
+    }
+    touch(trip);
   }
 
   /// Miejsca odwiedzone w mieście, ze wszystkich podróży.

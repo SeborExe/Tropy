@@ -16,6 +16,7 @@ import '../opening_hours.dart';
 import '../route_builder.dart';
 import '../route_planner.dart';
 import '../street_router.dart';
+import '../voting.dart';
 import 'account.dart';
 import 'collections_strip.dart';
 import 'days.dart';
@@ -27,6 +28,8 @@ import 'route_sheet.dart';
 import 'route_view.dart';
 import 'share.dart';
 import 'start_picker.dart';
+import 'vote_plan_sheet.dart';
+import 'vote_screen.dart';
 
 const _foundSource = 'found';
 const _planSource = 'plan';
@@ -77,6 +80,9 @@ class _MapScreenState extends State<MapScreen> {
   /// Dzień wybrany w zakładce Plan. Null: wszystkie, 0: miejsca bez dnia.
   int? _day;
   bool _arranging = false;
+
+  /// Głosujący, odświeżani przy każdym rysowaniu listy.
+  List<Voter> _voters = const [];
 
   /// Otwarta kolekcja w zakładce Miejsca.
   PlaceCollection? _collection;
@@ -707,10 +713,32 @@ class _MapScreenState extends State<MapScreen> {
     );
   }
 
+  Future<void> _voting() async {
+    final result = await Navigator.of(context).push(
+      MaterialPageRoute<VotePlan>(builder: (_) => VoteScreen(state: _state, trip: _trip)),
+    );
+    if (result == null || !mounted) return;
+    final plan = {..._trip.plan};
+    final dayOf = {for (final id in plan) id: _trip.dayOf[id]};
+    final (count, first) = (_trip.dayCount, _trip.firstDay);
+    _state
+      ..setPlan(_trip, result.places)
+      ..setDays(_trip, result.days, result.first);
+    _day = null;
+    _show(_Tab.plan);
+    await _arrange(
+      again: true,
+      undo: () => _state
+        ..setDays(_trip, count, first)
+        ..setPlan(_trip, plan, dayOf: dayOf),
+    );
+  }
+
   /// Rozkłada miejsca na dni. Bez [again] te, które już mają dzień, zostają na miejscu.
   Future<void> _arrange({bool again = false, VoidCallback? undo}) async {
     if (_arranging) return;
     final old = {for (final id in _trip.plan) id: _trip.dayOf[id]};
+    final voters = _state.votersOf(_trip);
     final items = [
       for (final id in _trip.plan)
         if (_state.catalog.place(id) case final Place p)
@@ -724,6 +752,7 @@ class _MapScreenState extends State<MapScreen> {
                 minutes: sub.minutes,
                 isFood: sub.categoryId == 'food',
                 hours: OpeningHours.parse(p.hours),
+                fans: [for (final (i, v) in voters.indexed) if (v.of(id).weight > 0) i],
                 day: again && !_trip.visited.contains(id) ? null : _trip.dayFor(id),
               ),
     ];
@@ -972,6 +1001,7 @@ class _MapScreenState extends State<MapScreen> {
             onSelected: (action) => action(),
             itemBuilder: (_) => [
               if (_state.cloud.enabled) PopupMenuItem(value: _share, child: Text(s.shareTrip)),
+              PopupMenuItem(value: _voting, child: Text(s.voting)),
               PopupMenuItem(value: _editDays, child: Text(s.tripDays)),
               PopupMenuItem(value: _rename, child: Text(s.rename)),
             ],
@@ -1047,6 +1077,7 @@ class _MapScreenState extends State<MapScreen> {
     _scroll = scroll;
     final s = _state.s;
     final scheme = Theme.of(context).colorScheme;
+    _voters = _state.votersOf(_trip);
     final onRoute = _tab == _Tab.route;
     final inMode = onRoute ? const <Place>[] : _inMode();
     final plan = _state.planOf(_trip);
@@ -1264,8 +1295,15 @@ class _MapScreenState extends State<MapScreen> {
                 onAddAll: _addRouteToPlan,
               ),
             )
-          else if (_tab == _Tab.plan && !_hasDays && !_searching && plan.length > 2)
-            SliverToBoxAdapter(child: _splitCard())
+          else if (_tab == _Tab.plan && !_searching && _category == null)
+            SliverToBoxAdapter(
+              child: Column(
+                children: [
+                  if (_showVoting) VoteInvite(state: _state, trip: _trip, onTap: _voting),
+                  if (!_hasDays && plan.length > 2) _splitCard(),
+                ],
+              ),
+            )
           else if (_tab == _Tab.places && collection == null && !_searching && _category == null && _collections.isNotEmpty)
             SliverToBoxAdapter(
               child: CollectionsStrip(
@@ -1301,6 +1339,10 @@ class _MapScreenState extends State<MapScreen> {
       ),
     );
   }
+
+  /// Karta głosowania. Gdy ktoś sam ułożył już dni i nie głosuje, tylko by zawadzała.
+  bool get _showVoting =>
+      _shownDay == null && (!_hasDays || _trip.members.length > 1 || _trip.friends.isNotEmpty || _trip.myVotes.isNotEmpty);
 
   /// Zachęta do podzielenia planu, dopóki nie ma dni.
   Widget _splitCard() {
@@ -1501,6 +1543,8 @@ class _MapScreenState extends State<MapScreen> {
                               ),
                             ],
                           ),
+                        if (_tab == _Tab.plan && _trip.friends.isNotEmpty)
+                          VoteMarks(voters: _voters, placeId: place.id, withNo: false),
                         if (planned && !visited && _closedOnItsDay(place))
                           Text(
                             s.closedThatDay,

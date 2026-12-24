@@ -503,4 +503,70 @@ class Strings {
   String get cityMuseumsHint => _t('Muzea i galerie, które warto zobaczyć.', 'Museums and galleries worth your time.');
   String get pokemonHunt => _t('Pokémon i Nintendo', 'Pokémon & Nintendo');
   String get pokemonHint => _t('Sklepy i miejsca dla fanów.', 'Shops and spots for fans.');
+
+  // ---------- głosowanie ----------
+
+  String get voting => _t('Głosowanie', 'Voting');
+  String get voteCard => _t('Zagłosujcie, co zobaczyć', 'Vote on what to see');
+  String get voteCardAlone => _t('Wybierz, co chcesz zobaczyć', 'Pick what you want to see');
+  String get voteCardHint => _t(
+    'Każdy głosuje na swoim telefonie, a ja ułożę z tego dni, w których jest coś dla każdego.',
+    'Everyone votes on their own phone, and I turn it into days with something for each of you.',
+  );
+  String get voteCardAloneHint => _t(
+    'Przejrzyj miejsca jedno po drugim, a ja ułożę z nich dni.',
+    'Go through places one by one and I’ll turn them into days.',
+  );
+  String votedSoFar(int mine, int all) => _t('Twoje głosy: $mine z $all', 'Your votes: $mine of $all');
+  String get voteCards => _t('Głosuj', 'Vote');
+  String get voteResults => _t('Wyniki', 'Results');
+  String get voteNo => _t('Nie', 'No');
+  String get voteWant => _t('Chcę', 'Want');
+  String get voteMust => _t('Koniecznie', 'Must');
+  String get voteNone => _t('Bez głosu', 'No vote');
+  String get myVote => _t('Twój głos', 'Your vote');
+  String get undoVote => _t('Cofnij głos', 'Undo vote');
+  String get placeDetails => _t('Szczegóły', 'Details');
+  String get votedAll => _t('To wszystko!', 'That’s all!');
+  String get votedAllHint => _t(
+    'Zobacz wyniki albo przejrzyj jeszcze kilka miejsc.',
+    'See the results or go through a few more places.',
+  );
+  String get moreToVote => _t('Pokaż więcej miejsc', 'Show more places');
+  String get nothingToVote => _t(
+    'Nie ma czego wybierać. Dodaj zainteresowania podróży, a pokażę pasujące miejsca.',
+    'Nothing to pick from. Add interests to this trip and I’ll show matching places.',
+  );
+  String get noVotes => _t('Nikt jeszcze niczego nie wybrał.', 'Nobody has picked anything yet.');
+  String get voteAlone => _t('Na razie głosujesz sam', 'You’re voting alone for now');
+  String get voteAloneHint => _t(
+    'Zaproś znajomych do podróży. Ich głosy pojawią się tutaj.',
+    'Invite friends to this trip. Their votes will show up here.',
+  );
+  String get inviteFriends => _t('Zaproś znajomych', 'Invite friends');
+  String get notVoted => _t('jeszcze nie głosuje', 'hasn’t voted yet');
+  String votesCount(int n) {
+    if (lang != 'pl') return n == 1 ? '1 vote' : '$n votes';
+    if (n == 1) return '1 głos';
+    final few = n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14);
+    return '$n ${few ? 'głosy' : 'głosów'}';
+  }
+
+  String get planFromVotes => _t('Ułóż plan z głosów', 'Make a plan from votes');
+  String get planFromVotesHint => _t(
+    'Wybiorę miejsca tak, żeby każdy dostał coś dla siebie, i rozłożę je na dni.',
+    'I’ll pick places so everyone gets something they want, and spread them over the days.',
+  );
+  String get pace => _t('Tempo', 'Pace');
+  String get paceSlow => _t('Spokojne', 'Relaxed');
+  String get paceNormal => _t('Zwykłe', 'Normal');
+  String get paceFast => _t('Intensywne', 'Busy');
+  String paceHours(int hours) => _t('ok. $hours h zwiedzania dziennie', 'about $hours h of sightseeing a day');
+  String get keepPlan => _t('Zostaw miejsca, które już są w planie', 'Keep places already in the plan');
+  String fits(int n) => _t('Zmieści się: ${places(n)}', '${places(n)} will fit');
+  String get roomLeft => _t(
+    'Zostanie sporo wolnego czasu. Zagłosujcie na więcej miejsc albo zmniejsz liczbę dni.',
+    'There will be plenty of free time. Vote on more places or plan fewer days.',
+  );
+  String wishes(int got, int all) => _t('$got z $all życzeń', '$got of $all wishes');
 }

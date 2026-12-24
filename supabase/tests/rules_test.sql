@@ -223,5 +223,47 @@ select help.login(0);
 select is((select count(*) from public.city_stats('tokyo') where place_id = 'n9'), 0::bigint, 'ukryta opinia nie daje zdjęcia');
 reset role;
 
+-- Głosowanie
+insert into auth.users (id) values ('00000000-0000-0000-0000-000000000010'), ('00000000-0000-0000-0000-000000000011');
+create function help.guest(i int) returns void language plpgsql as $$
+begin
+  perform set_config('request.jwt.claims', json_build_object('sub', '00000000-0000-0000-0000-0000000000' || i, 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-0000000000' || i, true);
+  set local role authenticated;
+end $$;
+create function help.vote(votes jsonb) returns jsonb language sql as $$
+  select jsonb_object_agg(v ->> 'nick', v -> 'votes')
+  from jsonb_array_elements(public.vote_trip('aaaaaaaa-0000-4000-8000-000000000010', votes) -> 'voters') v
+$$;
+grant execute on all functions in schema help to anon, authenticated;
+select help.guest(10);
+select public.save_profile('Glosujaca', true);
+select throws_ok($$ select help.vote('{"n1": [2, 10]}') $$, 'P0001', 'not_member', 'bez podróży nie ma głosu');
+select public.sync_trip('aaaaaaaa-0000-4000-8000-000000000010', help.doc('{"n1": [1, 100]}'));
+select set_config('test.code', public.share_trip('aaaaaaaa-0000-4000-8000-000000000010') ->> 'code', true);
+select is(help.vote('{"n1": [2, 10], "c:m5": [3, 10]}'), '{"Glosujaca": {"n1": [2, 10], "c:m5": [3, 10]}}', 'głosy się zapisują');
+select is(help.vote('{"n1": [1, 5], "c:m5": [0, 20]}'), '{"Glosujaca": {"n1": [2, 10], "c:m5": [0, 20]}}', 'wygrywa nowszy głos');
+select help.guest(11);
+select public.save_profile('Znajomy', true);
+select throws_ok($$ select help.vote('{"n1": [2, 10]}') $$, 'P0001', 'not_member', 'obcy nie głosuje');
+select public.join_trip(current_setting('test.code'));
+select is(help.vote('{"n1": [1, 99]}'), '{"Glosujaca": {"n1": [2, 10], "c:m5": [0, 20]}, "Znajomy": {"n1": [1, 99]}}', 'każdy zmienia tylko swoje głosy');
+select is(help.vote('{}') -> 'Znajomy', '{"n1": [1, 99]}', 'puste wysłanie nic nie kasuje');
+select ok((help.vote('{"n2": [2, 99999999999999]}') -> 'Znajomy' -> 'n2' ->> 1)::numeric < extract(epoch from now()) * 1000 + 120000, 'zegar z przyszłości jest przycinany');
+select throws_ok($$ select help.vote(null) $$, 'P0001', 'votes_invalid');
+select throws_ok($$ select help.vote('[]') $$, 'P0001', 'votes_invalid');
+select throws_ok($$ select help.vote('{"n1": [4, 1]}') $$, 'P0001', 'votes_invalid');
+select throws_ok($$ select help.vote('{"n1": [2, "x"]}') $$, 'P0001', 'votes_invalid');
+select throws_ok($$ select help.vote('{"n1": 2}') $$, 'P0001', 'votes_invalid');
+select throws_ok($$ select help.vote('{"zly": [2, 1]}') $$, 'P0001', 'votes_invalid');
+select throws_ok($$ select help.vote((select jsonb_object_agg('n' || i, '[2, 1]'::jsonb) from generate_series(1, 1001) i)) $$, 'P0001', 'votes_invalid', 'limit głosów');
+select throws_ok($$ update public.trip_members set votes = '{}' $$, '42501', null, 'tabela jest zamknięta');
+select public.leave_trip('aaaaaaaa-0000-4000-8000-000000000010');
+select help.guest(10);
+select is(help.vote('{}'), '{"Glosujaca": {"n1": [2, 10], "c:m5": [0, 20]}}', 'głosy znikają razem z osobą');
+select help.login(0);
+select throws_ok($$ select public.vote_trip('aaaaaaaa-0000-4000-8000-000000000010', '{}') $$, '42501', null, 'bez konta nie ma głosowania');
+reset role;
+
 select * from finish();
 rollback;
