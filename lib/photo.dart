@@ -5,17 +5,17 @@ import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Zdjęcie z Wikimedia Commons, zapisywane w pamięci podręcznej telefonu.
+/// Zdjęcie z Wikimedia Commons albo z opinii, zapisywane w pamięci podręcznej telefonu.
 ///
 /// Raz obejrzane miejsce ma zdjęcie także bez internetu.
 class PhotoImage extends ImageProvider<PhotoImage> {
   const PhotoImage(this.path);
 
-  /// Ścieżka po /wikipedia/commons/ na serwerach Wikimedia.
+  /// Ścieżka po /wikipedia/commons/ na serwerach Wikimedia albo pełny adres.
   final String path;
 
   static final _http = HttpClient()
-    ..userAgent = 'Tropy/0.6 (Android; +https://github.com/SeborExe/Tropy)'
+    ..userAgent = 'Tropy/0.7 (Android; +https://github.com/SeborExe/Tropy)'
     ..maxConnectionsPerHost = 4
     ..connectionTimeout = const Duration(seconds: 12);
 
@@ -52,7 +52,8 @@ class PhotoImage extends ImageProvider<PhotoImage> {
     if (await file.exists()) return file.readAsBytes();
     // Miniatury są na osobnym serwerze niż oryginały.
     final host = path.startsWith('thumb/') ? 'thumb' : 'upload';
-    final request = await _http.getUrl(Uri.parse('https://$host.wikimedia.org/wikipedia/commons/$path'));
+    final url = path.startsWith('http') ? path : 'https://$host.wikimedia.org/wikipedia/commons/$path';
+    final request = await _http.getUrl(Uri.parse(url));
     final response = await request.close().timeout(const Duration(seconds: 20));
     if (response.statusCode != 200) {
       await response.drain<void>();

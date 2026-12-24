@@ -137,5 +137,53 @@ select is((select count(*) from auth.users where id = help.u(2)), 0::bigint, 'ko
 select is((select count(*) from public.reviews where user_id = help.u(2)), 0::bigint, 'oceny usunięte');
 select is((select count(*) from public.trips), 0::bigint, 'osierocona podróż usunięta');
 
+-- Zdjęcia
+create function help.pic(i int, n int, small boolean default false) returns text language sql as $$
+  select help.u(i) || '/00000000-0000-0000-0000-00000000000' || n || case when small then '_s' else '' end || '.jpg'
+$$;
+create function help.send(name text) returns void language sql as $$
+  insert into storage.objects (bucket_id, name) values ('review-photos', name)
+$$;
+grant execute on all functions in schema help to anon, authenticated;
+reset role;
+insert into auth.users (id) values ('00000000-0000-0000-0000-000000000007'), ('00000000-0000-0000-0000-000000000008'), ('00000000-0000-0000-0000-000000000009');
+select help.login(7);
+select throws_ok($$ select help.send(help.pic(7, 1)) $$, '42501', null, 'bez profilu nie ma zdjęć');
+select lives_ok($$ select public.save_profile('Fotograf', true) $$);
+select lives_ok($$ select help.send(help.pic(7, n)) from generate_series(1, 4) n $$, 'własny folder');
+select lives_ok($$ select help.send(help.pic(7, 1, true)) $$, 'miniatura');
+select throws_ok($$ select help.send(help.pic(8, 1)) $$, '42501', null, 'cudzy folder');
+select throws_ok($$ select help.send(help.u(7) || '/wirus.exe') $$, '42501', null, 'zła nazwa');
+select throws_ok($$ select help.send(help.u(7) || '/../' || help.pic(8, 1)) $$, '42501', null, 'wyjście z folderu');
+select lives_ok($$ select public.save_review('n9', 'tokyo', 5, '', '{}', array[help.pic(7, 1), help.pic(7, 2)]) $$, 'ocena ze zdjęciami');
+select is(jsonb_array_length(public.place_reviews('n9') -> 0 -> 'photos'), 2, 'zdjęcia widać przy opinii');
+select lives_ok($$ select public.save_review('n9', 'tokyo', 4, 'x', '{}') $$, 'stara wersja aplikacji');
+select is(jsonb_array_length(public.place_reviews('n9') -> 0 -> 'photos'), 2, 'nie gubi zdjęć');
+select throws_ok($$ select public.save_review('n9', 'tokyo', 5, '', '{}', array(select help.pic(7, n) from generate_series(1, 4) n)) $$, 'P0001', 'review_invalid', 'najwyżej trzy');
+select throws_ok($$ select public.save_review('n9', 'tokyo', 5, '', '{}', array[help.pic(7, 9)]) $$, 'P0001', 'review_invalid', 'plik musi istnieć');
+select throws_ok($$ select public.save_review('n9', 'tokyo', 5, '', '{}', array[help.pic(7, 1), help.pic(7, 1)]) $$, 'P0001', 'review_invalid', 'bez powtórek');
+select throws_ok($$ select public.save_review('n9', 'tokyo', 5, '', '{}', array[help.pic(7, 1, true)]) $$, 'P0001', 'review_invalid', 'miniatura to nie zdjęcie');
+select throws_ok($$ select public.save_review('n9', 'tokyo', 5, '', '{}', array[null]) $$, 'P0001', 'review_invalid');
+select throws_ok($$ select public.delete_account() $$, 'P0001', 'photos_left', 'najpierw znikają pliki');
+select help.login(8);
+select lives_ok($$ select public.save_profile('Ciekawski', true) $$);
+select throws_ok($$ select public.save_review('n9', 'tokyo', 5, '', '{}', array[help.pic(7, 1)]) $$, 'P0001', 'review_invalid', 'cudze zdjęcie');
+select is((select count(*)::int from storage.objects), 0, 'cudzych plików nie widać na liście');
+select help.login(0);
+select throws_ok($$ select help.send(help.pic(7, 5)) $$, '42501', null, 'anon nie wysyła');
+select is(jsonb_array_length(public.place_reviews('n9') -> 0 -> 'photos'), 2, 'anon widzi zdjęcia');
+select help.login(7);
+select lives_ok($$ select public.save_review('n9', 'tokyo', 4, '', '{}', '{}') $$, 'odpięcie zdjęć');
+select is(public.place_reviews('n9') -> 0 -> 'photos', '[]'::jsonb);
+reset role;
+update public.profiles set banned = true where id = help.u(7);
+select help.login(7);
+select throws_ok($$ select help.send(help.pic(7, 6)) $$, '42501', null, 'zablokowany nie wysyła');
+reset role;
+update public.profiles set banned = false where id = help.u(7);
+insert into storage.objects (bucket_id, name) select 'review-photos', help.u(7) || '/x' || n from generate_series(1, 60) n;
+select help.login(7);
+select throws_ok($$ select help.send(help.pic(7, 7)) $$, '42501', null, 'limit na godzinę');
+
 select * from finish();
 rollback;

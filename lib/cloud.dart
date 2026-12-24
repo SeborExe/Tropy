@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'app_state.dart';
 import 'backend.dart';
 import 'models.dart';
+import 'review_photo.dart';
 
 /// Etykiety, które można dodać do oceny. Ta sama lista jest w bazie danych.
 const reviewTags = ['must', 'calm', 'photo', 'rain', 'kids', 'cheap', 'pricey', 'crowded', 'queue', 'overrated'];
@@ -34,6 +35,7 @@ class Review {
     required this.at,
     required this.mine,
     required this.hidden,
+    this.photos = const [],
   });
 
   factory Review.fromJson(Map<String, dynamic> json) => Review(
@@ -45,6 +47,8 @@ class Review {
     at: DateTime.fromMillisecondsSinceEpoch((json['at'] as num).toInt()),
     mine: json['mine'] == true,
     hidden: json['hidden'] == true,
+    // Baza sprzed wersji 0.7 nie zna zdjęć.
+    photos: ((json['photos'] as List?) ?? const []).cast<String>(),
   );
 
   final String userId;
@@ -55,6 +59,9 @@ class Review {
   final DateTime at;
   final bool mine;
   final bool hidden;
+
+  /// Ścieżki zdjęć w zasobniku, adres daje [Cloud.photoUrl].
+  final List<String> photos;
 }
 
 /// Konto, oceny i synchronizacja podróży.
@@ -170,8 +177,10 @@ class Cloud {
   });
 
   Future<void> deleteAccount() async {
+    // Baza nie usunie konta, dopóki są jego pliki.
+    await _backend!.removePhotos(await _backend.myPhotos());
     await _call('delete_account');
-    await _backend!.signOut();
+    await _backend.signOut();
     // Podróże zostają w telefonie, ale już jako zwykłe, lokalne.
     for (final trip in _state.trips) {
       trip.detach();
@@ -232,19 +241,73 @@ class Cloud {
     return [for (final r in rows) Review.fromJson((r as Map).cast<String, dynamic>())];
   }
 
-  Future<void> saveReview(String placeId, String cityId, int stars, String body, List<String> tags) async {
+  /// Zapisuje ocenę.
+  ///
+  /// [had] to zdjęcia sprzed zmiany, [keep] te, które zostają, a [add] nowe.
+  Future<void> saveReview(
+    String placeId,
+    String cityId,
+    int stars,
+    String body,
+    List<String> tags, {
+    List<String> had = const [],
+    List<String> keep = const [],
+    List<ReviewPhoto> add = const [],
+  }) async {
+    final sent = <String>[];
+    try {
+      for (final photo in add) {
+        final path = '${_backend!.userId}/${newUuid()}.jpg';
+        sent.add(path);
+        await _backend.uploadPhoto(path, photo.full);
+        await _backend.uploadPhoto(_small(path), photo.small);
+      }
+      await _saveReview(placeId, cityId, stars, body, tags, had.isEmpty && add.isEmpty ? null : [...keep, ...sent]);
+    } on CloudError {
+      await _dropPhotos(sent);
+      rethrow;
+    }
+    await _dropPhotos([for (final path in had) if (!keep.contains(path)) path]);
+    await loadRatings(cityId, force: true);
+  }
+
+  static String _small(String path) => path.replaceFirst(RegExp(r'\.jpg$'), '_s.jpg');
+
+  String photoUrl(String path, {bool small = false}) => _backend!.photoUrl(small ? _small(path) : path);
+
+  /// Sprząta niepotrzebne pliki. Gdy się nie uda, znikną najpóźniej razem z kontem.
+  Future<void> _dropPhotos(List<String> paths) async {
+    if (paths.isEmpty) return;
+    try {
+      await _backend!.removePhotos([
+        for (final path in paths) ...[path, _small(path)],
+      ]);
+    } on CloudError catch (e) {
+      debugPrint('Zdjęcia: $e');
+    }
+  }
+
+  Future<void> _saveReview(
+    String placeId,
+    String cityId,
+    int stars,
+    String body,
+    List<String> tags,
+    List<String>? photos,
+  ) async {
     await _call('save_review', {
       'p_place': placeId,
       'p_city': cityId,
       'p_stars': stars,
       'p_body': body,
       'p_tags': tags,
+      'p_photos': ?photos,
     });
-    await loadRatings(cityId, force: true);
   }
 
-  Future<void> deleteReview(String placeId, String cityId) async {
+  Future<void> deleteReview(String placeId, String cityId, {List<String> photos = const []}) async {
     await _call('delete_review', {'p_place': placeId});
+    await _dropPhotos(photos);
     await loadRatings(cityId, force: true);
   }
 

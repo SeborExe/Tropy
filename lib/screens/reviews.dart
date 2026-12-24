@@ -4,7 +4,10 @@ import '../app_state.dart';
 import '../cloud.dart';
 import '../look.dart';
 import '../models.dart';
+import '../photo.dart';
+import '../review_photo.dart';
 import 'account.dart';
+import 'photo_viewer.dart';
 
 class Stars extends StatelessWidget {
   const Stars(this.value, {super.key, this.size = 18});
@@ -240,19 +243,84 @@ class _ReviewSectionState extends State<ReviewSection> {
           if (r.hidden) Text(s.hiddenReview, style: TextStyle(color: Theme.of(context).colorScheme.error)),
           if (r.body.isNotEmpty) Text(r.body),
           if (r.tags.isNotEmpty) Text(r.tags.map(s.tag).join(' · '), style: text.bodySmall),
+          if (r.photos.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final (i, path) in r.photos.indexed)
+                    Semantics(
+                      button: true,
+                      label: s.openPhoto,
+                      child: GestureDetector(
+                        onTap: () => _showPhotos(r, i),
+                        child: _PhotoTile(image: PhotoImage(_cloud.photoUrl(path, small: true)), size: 96),
+                      ),
+                    ),
+                ],
+              ),
+            ),
         ],
       ),
     );
   }
+
+  void _showPhotos(Review r, int first) => Navigator.of(context).push(
+    MaterialPageRoute<void>(
+      fullscreenDialog: true,
+      builder: (_) => PhotoViewer(
+        urls: [for (final path in r.photos) _cloud.photoUrl(path)],
+        first: first,
+        author: r.nick,
+        close: widget.state.s.close,
+      ),
+    ),
+  );
 }
 
+/// Kwadratowa miniatura zdjęcia.
+class _PhotoTile extends StatelessWidget {
+  const _PhotoTile({required this.image, required this.size});
+
+  final ImageProvider image;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) => ClipRRect(
+    borderRadius: BorderRadius.circular(14),
+    child: SizedBox.square(
+      dimension: size,
+      child: Photo(
+        image,
+        fallback: ColoredBox(
+          color: Theme.of(context).colorScheme.surfaceContainerHigh,
+          child: Icon(Icons.image_outlined, color: Theme.of(context).colorScheme.outline),
+        ),
+      ),
+    ),
+  );
+}
+
+/// Wybór zdjęć. Testy podstawiają własny.
+typedef PhotoPicker = Future<List<ReviewPhoto>> Function({required bool camera, required int limit});
+
 class ReviewForm extends StatefulWidget {
-  const ReviewForm({super.key, required this.state, required this.place, required this.cityId, this.mine});
+  const ReviewForm({
+    super.key,
+    required this.state,
+    required this.place,
+    required this.cityId,
+    this.mine,
+    this.pick = pickReviewPhotos,
+  });
 
   final AppState state;
   final Place place;
   final String cityId;
   final Review? mine;
+  final PhotoPicker pick;
 
   @override
   State<ReviewForm> createState() => _ReviewFormState();
@@ -262,6 +330,11 @@ class _ReviewFormState extends State<ReviewForm> {
   late int _stars = widget.mine?.stars ?? 0;
   late final _body = TextEditingController(text: widget.mine?.body ?? '');
   late final Set<String> _tags = {...?widget.mine?.tags};
+
+  /// Zdjęcia, które już były przy ocenie, i te dopiero wybrane.
+  late final List<String> _kept = [...?widget.mine?.photos];
+  final List<ReviewPhoto> _added = [];
+  bool _picking = false;
   bool _busy = false;
   String? _error;
 
@@ -269,6 +342,113 @@ class _ReviewFormState extends State<ReviewForm> {
   void dispose() {
     _body.dispose();
     super.dispose();
+  }
+
+  Future<void> _addPhotos() async {
+    final s = widget.state.s;
+    final camera = await showModalBottomSheet<bool>(
+      context: context,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (context) => Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.photo_camera_outlined),
+              title: Text(s.fromCamera),
+              onTap: () => Navigator.of(context).pop(true),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: Text(s.fromGallery),
+              onTap: () => Navigator.of(context).pop(false),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (camera == null || !mounted) return;
+    setState(() {
+      _picking = true;
+      _error = null;
+    });
+    try {
+      final photos = await widget.pick(camera: camera, limit: maxReviewPhotos - _kept.length - _added.length);
+      if (mounted) setState(() => _added.addAll(photos));
+    } on Object catch (e) {
+      debugPrint('Zdjęcie: $e');
+      if (mounted) setState(() => _error = s.photoUnreadable);
+    } finally {
+      if (mounted) setState(() => _picking = false);
+    }
+  }
+
+  Widget _photos(BuildContext context) {
+    final s = widget.state.s;
+    final theme = Theme.of(context);
+    Widget tile(ImageProvider image, VoidCallback remove) => Stack(
+      children: [
+        _PhotoTile(image: image, size: 92),
+        Positioned(
+          right: 0,
+          top: 0,
+          child: IconButton(
+            tooltip: s.removePhoto,
+            iconSize: 18,
+            constraints: const BoxConstraints.tightFor(width: 40, height: 40),
+            style: IconButton.styleFrom(tapTargetSize: MaterialTapTargetSize.shrinkWrap),
+            icon: const CircleAvatar(
+              radius: 13,
+              backgroundColor: Color(0xB3000000),
+              foregroundColor: Colors.white,
+              child: Icon(Icons.close, size: 17),
+            ),
+            onPressed: _busy ? null : () => setState(remove),
+          ),
+        ),
+      ],
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final path in _kept)
+              tile(PhotoImage(widget.state.cloud.photoUrl(path, small: true)), () => _kept.remove(path)),
+            for (final photo in _added) tile(MemoryImage(photo.small), () => _added.remove(photo)),
+            if (_kept.length + _added.length < maxReviewPhotos)
+              SizedBox(
+                width: 92,
+                height: 92,
+                child: Material(
+                  color: theme.colorScheme.surfaceContainer,
+                  borderRadius: BorderRadius.circular(14),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: _busy || _picking ? null : _addPhotos,
+                    child: _picking
+                        ? const Center(child: CircularProgressIndicator())
+                        : Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(Icons.add_a_photo_outlined, color: theme.colorScheme.onSurfaceVariant),
+                              const SizedBox(height: 6),
+                              Text(s.addPhoto, textAlign: TextAlign.center, style: theme.textTheme.bodySmall),
+                            ],
+                          ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        Text(s.photoHint, style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant)),
+      ],
+    );
   }
 
   Future<void> _run(Future<void> Function() action) async {
@@ -346,19 +526,34 @@ class _ReviewFormState extends State<ReviewForm> {
             textCapitalization: TextCapitalization.sentences,
             decoration: InputDecoration(labelText: s.opinion),
           ),
-          if (_error != null) Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
-          const SizedBox(height: 8),
+          const SizedBox(height: 4),
+          _photos(context),
+          if (_error != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
+            ),
+          const SizedBox(height: 14),
           FilledButton(
-            onPressed: _stars == 0 || _busy
+            onPressed: _stars == 0 || _busy || _picking
                 ? null
                 : () => _run(
-                    () => cloud.saveReview(widget.place.id, widget.cityId, _stars, _body.text.trim(), _tags.toList()),
+                    () => cloud.saveReview(
+                      widget.place.id,
+                      widget.cityId,
+                      _stars,
+                      _body.text.trim(),
+                      _tags.toList(),
+                      had: widget.mine?.photos ?? const [],
+                      keep: _kept,
+                      add: _added,
+                    ),
                   ),
-            child: Text(s.save),
+            child: Text(_busy && _added.isNotEmpty ? s.sending : s.save),
           ),
           if (widget.mine != null && !widget.mine!.hidden)
             TextButton(
-              onPressed: _busy ? null : () => _run(() => cloud.deleteReview(widget.place.id, widget.cityId)),
+              onPressed: _busy ? null : () => _run(() => cloud.deleteReview(widget.place.id, widget.cityId, photos: widget.mine!.photos)),
               child: Text(s.delete),
             ),
         ],

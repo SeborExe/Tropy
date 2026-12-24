@@ -1,9 +1,17 @@
+import 'dart:typed_data';
+
 import 'package:tropy/backend.dart';
 
 /// Serwer w pamięci: konta, Google i podróże, bez scalania.
 class FakeServer {
   final Map<String, String> nicks = {};
   final Map<String, String> google = {};
+
+  /// Wysłane pliki.
+  final Map<String, Uint8List> files = {};
+
+  /// Miejsce -> autor -> ocena w postaci z serwera.
+  final Map<String, Map<String, Map<String, dynamic>>> reviews = {};
   final Map<String, Map<String, Map<String, dynamic>>> trips = {};
   int _next = 0;
 
@@ -60,6 +68,21 @@ class FakeBackend implements Backend {
     server.google[userId!] = token;
   }
 
+  /// Udaje błąd przy zapisie oceny.
+  bool failSave = false;
+
+  @override
+  Future<void> uploadPhoto(String path, Uint8List jpg) async => server.files[path] = jpg;
+
+  @override
+  Future<void> removePhotos(List<String> paths) async => paths.forEach(server.files.remove);
+
+  @override
+  Future<List<String>> myPhotos() async => server.files.keys.where((path) => path.startsWith('$userId/')).toList();
+
+  @override
+  String photoUrl(String path) => 'https://example.com/$path';
+
   @override
   Future<void> deleteAccountOf(String accessToken) async {
     server.nicks.remove(accessToken);
@@ -83,6 +106,28 @@ class FakeBackend implements Backend {
       case 'delete_account':
         await deleteAccountOf(me);
         return null;
+      case 'save_review':
+        if (failSave) throw const CloudError('too_fast');
+        final place = server.reviews.putIfAbsent(params['p_place']! as String, () => {});
+        place[me] = {
+          'user': me,
+          'nick': server.nicks[me],
+          'stars': params['p_stars'],
+          'body': params['p_body'],
+          'tags': params['p_tags'],
+          'photos': params['p_photos'] ?? place[me]?['photos'] ?? <String>[],
+          'at': 1000,
+        };
+        return null;
+      case 'delete_review':
+        server.reviews[params['p_place']]?.remove(me);
+        return null;
+      case 'place_reviews':
+        return [
+          for (final r in (server.reviews[params['p_place']] ?? const {}).values) {...r, 'mine': r['user'] == me},
+        ];
+      case 'city_stats':
+        return <Object>[];
       case 'sync_trip':
         final id = params['p_id']! as String;
         mine[id] = params['p_doc']! as Map<String, dynamic>;

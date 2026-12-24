@@ -81,6 +81,10 @@ Serwerem jest Supabase. Adres i **klucz publiczny** są w `supabase/public.json`
 - Nowe zmiany w bazie dopisuj jako kolejny plik w `supabase/migrations`, nie w istniejącym.
 - `supabase start && supabase test db` sprawdza zasady na własnym komputerze (potrzebny Docker). To samo robi zadanie **Testy bazy**.
 
+### Zdjęcia przy ocenach
+
+Pliki są w publicznym zasobniku `review-photos` w Supabase (**Storage**), w folderze z id autora. Telefon zmniejsza zdjęcie do 1400 pikseli i zapisuje od nowa, więc znika z niego miejsce i data. Darmowy plan daje 1 GB, czyli około 2–3 tysięcy zdjęć.
+
 ### Logowanie Google
 
 `GOOGLE_CLIENT_ID` w `supabase/public.json` to identyfikator klienta typu **Web application** z Google Cloud (jawny). Pusty wyłącza przycisk. W tym samym projekcie Google musi być też klient **Android** z nazwą pakietu `app.tropy.tropy` i odciskiem SHA-1 klucza, którym podpisano APK. Klucz testowy:
@@ -94,7 +98,8 @@ Klucz z Google Play będzie miał inny odcisk: wtedy dodaj drugiego klienta Andr
 Opinia zgłoszona przez 3 różne osoby znika sama. Zgłoszenia przejrzysz w Supabase w **Table Editor → reports**. Ręcznie:
 
 - ukrycie albo przywrócenie opinii: pole `hidden` w tabeli `reviews`,
-- blokada osoby: pole `banned` w tabeli `profiles`.
+- blokada osoby: pole `banned` w tabeli `profiles`,
+- usunięcie zdjęcia: **Storage → review-photos**. Usuń plik i jego miniaturę z końcówką `_s`.
 
 ## Import: co trafia do aplikacji
 

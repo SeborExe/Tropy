@@ -142,19 +142,21 @@ class Strings {
     '• Oceniaj tylko odwiedzone miejsca.\n'
         '• Bez obrażania, gróźb, treści seksualnych i cudzych danych osobowych.\n'
         '• Bez reklam i ocen na zamówienie.\n'
+        '• Dodawaj tylko własne zdjęcia i szanuj prywatność innych osób.\n'
         '• Opinie łamiące zasady można zgłaszać. Mogą zostać ukryte, a konto zablokowane.\n\n'
         'Twój pseudonim, oceny i opinie są publiczne. Podróże widzą tylko osoby, które do nich zaprosisz.',
     '• Only rate places you have visited.\n'
         '• No insults, threats, sexual content or other people’s personal data.\n'
         '• No ads or paid reviews.\n'
+        '• Only add your own photos and respect other people’s privacy.\n'
         '• Reviews that break the rules can be reported. They may be hidden and the account blocked.\n\n'
         'Your nickname, ratings and reviews are public. Trips are visible only to people you invite.',
   );
   String get acceptRules => _t('Akceptuję zasady', 'I accept the rules');
   String get deleteAccount => _t('Usuń konto', 'Delete account');
   String get deleteAccountAsk => _t(
-    'Usunąć konto na zawsze? Znikną Twoje oceny i kopia podróży na serwerze. Podróże w tym telefonie zostaną.',
-    'Delete your account for good? Your ratings and the server copy of your trips will be gone. Trips on this phone stay.',
+    'Usunąć konto na zawsze? Znikną Twoje oceny, zdjęcia i kopia podróży na serwerze. Podróże w tym telefonie zostaną.',
+    'Delete your account for good? Your ratings, photos and the server copy of your trips will be gone. Trips on this phone stay.',
   );
   String get accountDeleted => _t('Konto usunięte', 'Account deleted');
   String get blockedUsers => _t('Zablokowane osoby', 'Blocked people');
@@ -165,6 +167,17 @@ class Strings {
     'This account is blocked for breaking the rules.',
   );
 
+  String get addPhoto => _t('Dodaj zdjęcie', 'Add photo');
+  String get removePhoto => _t('Usuń zdjęcie', 'Remove photo');
+  String get openPhoto => _t('Pokaż zdjęcie', 'Show photo');
+  String get fromCamera => _t('Zrób zdjęcie', 'Take a photo');
+  String get fromGallery => _t('Wybierz z galerii', 'Choose from gallery');
+  String get photoHint => _t(
+    'Do 3 własnych zdjęć. Zobaczy je każdy. Miejsce i data zapisane w pliku zostaną usunięte.',
+    'Up to 3 of your own photos. Everyone will see them. Location and date stored in the file are removed.',
+  );
+  String get photoUnreadable => _t('Nie udało się odczytać tego zdjęcia.', 'Couldn’t read that photo.');
+  String get sending => _t('Wysyłam…', 'Sending…');
   String get ratings => _t('Oceny', 'Ratings');
   String get rate => _t('Oceń to miejsce', 'Rate this place');
   String get editRating => _t('Zmień swoją ocenę', 'Edit your rating');
@@ -217,6 +230,10 @@ class Strings {
     'google_setup' => _t(
       'Logowanie Google nie działa. Szczegóły: ${(e as CloudError).detail ?? ''}',
       'Google sign-in isn’t working. Details: ${e.detail ?? ''}',
+    ),
+    'photo_failed' => _t(
+      'Nie udało się wysłać zdjęcia. Spróbuj ponownie później.',
+      'Couldn’t send the photo. Try again later.',
     ),
     'nick_taken' => _t('Ten pseudonim jest już zajęty.', 'That nickname is taken.'),
     'nick_invalid' => _t('Pseudonim musi mieć od 3 do 24 znaków.', 'The nickname needs 3 to 24 characters.'),

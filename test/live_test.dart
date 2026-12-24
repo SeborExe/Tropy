@@ -1,14 +1,23 @@
 // Test z prawdziwym serwerem. Działa tylko po `supabase start`:
 //   flutter test test/live_test.dart --dart-define=SUPABASE_URL=http://127.0.0.1:54321 --dart-define=SUPABASE_KEY=...
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as img;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:tropy/app_state.dart';
 import 'package:tropy/backend.dart';
 import 'package:tropy/catalog.dart';
 import 'package:tropy/config.dart';
+import 'package:tropy/review_photo.dart';
+
+final _backends = Expando<SupabaseBackend>();
+
+extension on AppState {
+  SupabaseBackend get backend => _backends[this]!;
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -23,7 +32,10 @@ void main() {
       supabaseKey,
       authOptions: const AuthClientOptions(autoRefreshToken: false, authFlowType: AuthFlowType.implicit),
     );
-    return AppState(catalog, await SharedPreferences.getInstance(), SupabaseBackend(client));
+    final backend = SupabaseBackend(client);
+    final state = AppState(catalog, await SharedPreferences.getInstance(), backend);
+    _backends[state] = backend;
+    return state;
   }
 
   test('dwie osoby: konta, oceny, wspólna podróż, usunięcie konta', () async {
@@ -46,6 +58,34 @@ void main() {
     final seen = await bartek.cloud.reviews(place.id);
     expect(seen.map((r) => r.mine), [true, false]);
     expect(seen.last.body, 'Świetne miejsce');
+
+    // Zdjęcia
+    ReviewPhoto photo(int shade) => prepareReviewPhoto(
+      img.encodeJpg(img.fill(img.Image(width: 900, height: 600), color: img.ColorRgb8(shade, 80, 80))),
+    );
+    await ania.cloud.saveReview(place.id, 'tokyo', 5, 'Świetne miejsce', ['must'], add: [photo(10), photo(90)]);
+    final had = (await bartek.cloud.reviews(place.id)).last.photos;
+    expect(had, hasLength(2));
+    Future<int> size(String path, {bool small = false}) async {
+      final request = await HttpClient().getUrl(Uri.parse(ania.cloud.photoUrl(path, small: small)));
+      final response = await request.close();
+      final bytes = await response.fold(BytesBuilder(), (all, part) => all..add(part));
+      return response.statusCode == 200 ? bytes.length : -response.statusCode;
+    }
+
+    expect(await size(had.first), greaterThan(1000));
+    expect(await size(had.first, small: true), inExclusiveRange(500, await size(had.first)));
+    await expectLater(
+      bartek.backend.uploadPhoto(had.first.replaceFirst('.jpg', '_s.jpg'), Uint8List(3)),
+      throwsA(isA<CloudError>()),
+      reason: 'cudzy folder',
+    );
+    await bartek.backend.removePhotos([had.first]);
+    expect(await size(had.first), greaterThan(1000), reason: 'cudzego zdjęcia nie da się usunąć');
+    await ania.cloud.saveReview(place.id, 'tokyo', 5, 'Świetne miejsce', ['must'], had: had, keep: [had.last]);
+    expect((await bartek.cloud.reviews(place.id)).last.photos, [had.last]);
+    expect(await ania.backend.myPhotos(), hasLength(2), reason: 'zostało jedno zdjęcie z miniaturą');
+
     await bartek.cloud.report(seen.last, place.id, 'spam');
     await bartek.cloud.block(seen.last.userId);
     expect(await bartek.cloud.reviews(place.id), hasLength(1));
@@ -104,6 +144,7 @@ void main() {
     await backend.signIn();
     await backend.call('save_profile', {'p_nick': 'Celina$stamp', 'p_terms': true});
     final (id, token) = (backend.userId, backend.accessToken!);
+    await backend.uploadPhoto('$id/00000000-0000-4000-8000-000000000001.jpg', photo(50).full);
     await backend.signOut();
     await backend.signIn();
     expect(backend.userId, isNot(id));
