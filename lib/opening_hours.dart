@@ -64,6 +64,9 @@ class OpeningHours {
 
   final List<List<(int, int)>> _week;
 
+  /// Czy tego dnia tygodnia miejsce w ogóle się otwiera.
+  bool isOpenOn(DateTime date) => _week[date.weekday - 1].isNotEmpty;
+
   bool isOpen(DateTime at) {
     final day = at.weekday - 1;
     final minute = at.hour * 60 + at.minute;

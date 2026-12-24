@@ -23,6 +23,7 @@ class RouteView extends StatelessWidget {
     required this.onOpen,
     required this.onNavigate,
     required this.onWholeRoute,
+    required this.onAddAll,
   });
 
   final AppState state;
@@ -36,6 +37,7 @@ class RouteView extends StatelessWidget {
   final ValueChanged<Place> onOpen;
   final ValueChanged<RouteStep> onNavigate;
   final ValueChanged<List<RouteStep>> onWholeRoute;
+  final VoidCallback onAddAll;
 
   @override
   Widget build(BuildContext context) {
@@ -61,8 +63,15 @@ class RouteView extends StatelessWidget {
         ),
       );
     }
-    // Czas w telefonie zgadza się z czasem w mieście tylko wtedy, gdy użytkownik tam jest.
-    final steps = RouteBuilder(state, trip).steps(route, now: route.fromMe ? DateTime.now() : null);
+    // Trasa ułożona z miejsc jednego dnia dostaje jego nazwę.
+    final days = {for (final id in route.stops) trip.dayFor(id)};
+    final day = days.length == 1 ? days.first : null;
+    final date = day == null ? null : trip.dateOf(day);
+    final now = DateTime.now();
+    // Czas w telefonie zgadza się z czasem w mieście tylko wtedy, gdy użytkownik tam jest,
+    // a obecna godzina nic nie mówi o trasie na inny dzień.
+    final today = date == null || (date.year == now.year && date.month == now.month && date.day == now.day);
+    final steps = RouteBuilder(state, trip).steps(route, now: route.fromMe && today ? now : null);
     final left = [
       for (final step in steps)
         if (!trip.visited.contains(step.place.id)) step,
@@ -78,6 +87,11 @@ class RouteView extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              if (day != null)
+                Text(
+                  [s.day(day), if (date != null) s.shortDate(date)].join(' · '),
+                  style: text.titleLarge,
+                ),
               Text(
                 '${s.places(steps.length)} · ${s.visit((minutes / 5).round() * 5)} · ${s.distance(meters)}',
                 style: text.titleMedium,
@@ -107,7 +121,7 @@ class RouteView extends StatelessWidget {
                     ),
                   if (missing)
                     TextButton.icon(
-                      onPressed: () => state.addToPlan(trip, route.stops),
+                      onPressed: onAddAll,
                       icon: const Icon(Icons.bookmark_add_outlined),
                       label: Text(s.addAll),
                     ),

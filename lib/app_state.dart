@@ -60,7 +60,12 @@ class AppState extends ChangeNotifier {
 
   void _addRatings(Map<String, dynamic> saved) {
     for (final MapEntry(key: id, value: r) in saved.cast<String, List<dynamic>>().entries) {
-      _ratings[id] = PlaceRating(count: (r[0] as num).toInt(), average: (r[1] as num).toDouble());
+      _ratings[id] = PlaceRating(
+        count: (r[0] as num).toInt(),
+        average: (r[1] as num).toDouble(),
+        photo: r.length > 3 ? r[2] as String? : null,
+        photoBy: r.length > 3 ? r[3] as String? : null,
+      );
     }
   }
 
@@ -72,7 +77,8 @@ class AppState extends ChangeNotifier {
     _prefs.setString(
       'ratings_$cityId',
       jsonEncode({
-        for (final e in fresh.entries) e.key: [e.value.count, e.value.average],
+        for (final MapEntry(:key, value: r) in fresh.entries)
+          key: [r.count, r.average, if (r.photo != null) ...[r.photo, r.photoBy]],
       }),
     );
     notifyListeners();
@@ -157,6 +163,7 @@ class AppState extends ChangeNotifier {
       trip.plan.add(place.id);
     } else {
       trip.visited.remove(place.id);
+      trip.dayOf.remove(place.id);
     }
     trip.stamp(place.id);
     touch(trip);
@@ -194,9 +201,32 @@ class AppState extends ChangeNotifier {
     touch(trip);
   }
 
-  void addToPlan(Trip trip, Iterable<String> ids) {
+  /// Dodaje do planu, a z [day] także do wskazanego dnia.
+  void addToPlan(Trip trip, Iterable<String> ids, {int? day}) {
     for (final id in ids) {
-      if (trip.plan.add(id)) trip.stamp(id);
+      final added = trip.plan.add(id);
+      final moved = day != null && trip.dayOf[id] != day;
+      if (moved) trip.dayOf[id] = day;
+      if (added || moved) trip.stamp(id);
+    }
+    touch(trip);
+  }
+
+  void setDays(Trip trip, int count, DateTime? first) {
+    if (trip.dayCount == count && trip.firstDay == first) return;
+    trip
+      ..dayCount = count
+      ..firstDay = first
+      ..stampDays();
+    touch(trip);
+  }
+
+  /// Przypisuje miejsca do dni. Null zdejmuje dzień.
+  void assignDays(Trip trip, Map<String, int?> days) {
+    for (final MapEntry(key: id, value: day) in days.entries) {
+      if (trip.dayOf[id] == day) continue;
+      day == null ? trip.dayOf.remove(id) : trip.dayOf[id] = day;
+      trip.stamp(id);
     }
     touch(trip);
   }

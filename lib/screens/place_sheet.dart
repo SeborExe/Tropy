@@ -4,8 +4,10 @@ import 'package:url_launcher/url_launcher.dart';
 import '../app_state.dart';
 import '../look.dart';
 import '../models.dart';
+import '../opening_hours.dart';
 import '../photo.dart';
 import '../route_builder.dart';
+import 'days.dart';
 import 'place_thumb.dart';
 import 'reviews.dart';
 
@@ -71,7 +73,16 @@ class PlaceDetails extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (place.photo case final photo?) ...[
-            _photo(context, photo, category),
+            _photo(
+              context,
+              photo.path,
+              category,
+              s.photoBy(photo.by, photo.license),
+              onCredit: () => _launch(context, photo.page),
+            ),
+            const SizedBox(height: 16),
+          ] else if (state.cloud.placePhoto(place) case final url?) ...[
+            _photo(context, url, category, s.photoByUser(rating?.photoBy ?? '')),
             const SizedBox(height: 16),
           ],
           Row(
@@ -128,6 +139,7 @@ class PlaceDetails extends StatelessWidget {
             icon: Icon(planned ? Icons.bookmark : Icons.bookmark_add_outlined),
             label: Text(planned ? s.inPlan : s.addToPlan),
           ),
+          if (planned && trip.dayCount > 0) _day(context),
           const SizedBox(height: 8),
           Row(
             children: [
@@ -172,7 +184,27 @@ class PlaceDetails extends StatelessWidget {
     );
   }
 
-  Widget _photo(BuildContext context, PhotoInfo photo, PlaceCategory category) {
+  /// Dzień, na który zaplanowano miejsce.
+  Widget _day(BuildContext context) {
+    final s = state.s;
+    final day = trip.dayFor(place.id);
+    final date = day == null ? null : trip.dateOf(day);
+    final closed = date != null && OpeningHours.parse(place.hours)?.isOpenOn(date) == false;
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: day == null ? const Icon(Icons.today_outlined) : DayBadge(day),
+      title: Text(
+        day == null ? s.chooseDay : [s.day(day), if (date != null) s.shortDate(date)].join(' · '),
+      ),
+      subtitle: closed
+          ? Text(s.closedThatDay, style: TextStyle(color: Theme.of(context).colorScheme.error))
+          : null,
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () => changeDay(context, state: state, trip: trip, place: place),
+    );
+  }
+
+  Widget _photo(BuildContext context, String path, PlaceCategory category, String credit, {VoidCallback? onCredit}) {
     final brightness = Theme.of(context).brightness;
     return ClipRRect(
       borderRadius: BorderRadius.circular(20),
@@ -182,7 +214,7 @@ class PlaceDetails extends StatelessWidget {
           fit: StackFit.expand,
           children: [
             Photo(
-              PhotoImage(photo.path),
+              PhotoImage(path),
               fallback: ColoredBox(
                 color: tint(category.color, brightness),
                 child: Icon(categoryIcon(category.id), size: 56, color: accent(category.color, brightness)),
@@ -195,7 +227,7 @@ class PlaceDetails extends StatelessWidget {
               child: Align(
                 alignment: Alignment.bottomRight,
                 child: GestureDetector(
-                  onTap: () => _launch(context, photo.page),
+                  onTap: onCredit,
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
                     decoration: BoxDecoration(
@@ -203,7 +235,7 @@ class PlaceDetails extends StatelessWidget {
                       borderRadius: BorderRadius.circular(9),
                     ),
                     child: Text(
-                      state.s.photoBy(photo.by, photo.license),
+                      credit,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(color: Colors.white, fontSize: 11),

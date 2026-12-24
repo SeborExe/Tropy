@@ -35,7 +35,10 @@ class _HomeScreenState extends State<HomeScreen> {
         if (!mounted) return;
       }
       FocusScope.of(context).unfocus();
-      await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => screen()));
+      // Ekran powstaje raz: [builder] bywa wywoływany ponownie, np. po zmianie motywu,
+      // a wtedy zakładałby kolejną podróż.
+      final page = screen();
+      await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
     } on Object catch (e) {
       debugPrint('Dane miasta: $e');
       if (mounted) say(context, _state.s.dataFailed);
@@ -79,6 +82,8 @@ class _HomeScreenState extends State<HomeScreen> {
       ..showSnackBar(
         SnackBar(
           content: Text(s.tripDeleted),
+          persist: false,
+          duration: const Duration(seconds: 6),
           action: SnackBarAction(label: s.undo, onPressed: () => _state.restoreTrip(trip, index)),
         ),
       );
@@ -406,6 +411,8 @@ class _SmallTrip extends StatelessWidget {
 }
 
 String _summary(AppState state, Trip trip) => [
+  if (trip.dateOf(1) case final DateTime first when trip.dayCount > 0)
+    state.s.dateRange(first, trip.dateOf(trip.dayCount)!),
   if (trip.plan.isNotEmpty)
     state.s.visitedOf(trip.visited.length, trip.plan.length)
   else if (trip.route case final route? when route.stops.isNotEmpty)

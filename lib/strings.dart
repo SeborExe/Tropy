@@ -274,6 +274,72 @@ class Strings {
   String get leave => _t('Opuść', 'Leave');
 
   // Trasa
+  // Dni podróży
+  String get tripDays => _t('Dni podróży', 'Trip days');
+  String get daysHint => _t(
+    'Ułożę blisko siebie miejsca z jednego dnia. Z datą ominę też dni, w które coś jest zamknięte.',
+    'I’ll keep each day’s places close together. With a date I’ll also avoid days when something is closed.',
+  );
+  String get splitPlan => _t('Podziel plan na dni', 'Split the plan into days');
+  String get splitPlanHint => _t(
+    'Rozłożę miejsca tak, żeby każdy dzień był w jednej okolicy.',
+    'I’ll arrange places so each day stays in one area.',
+  );
+  String get dayCount => _t('Ile dni', 'How many days');
+  String get moreDays => _t('Dzień więcej', 'One more day');
+  String get fewerDays => _t('Dzień mniej', 'One day less');
+  String get firstDay => _t('Pierwszy dzień', 'First day');
+  String get noDate => _t('Bez daty', 'No date');
+  String get clearDate => _t('Usuń datę', 'Clear date');
+  String get arrange => _t('Ułóż za mnie', 'Arrange for me');
+  String get arrangeMyself => _t('Podzielę sam', 'I’ll do it myself');
+  String get arrangeRest => _t('Dołóż miejsca bez dnia', 'Place the rest');
+  String get arrangeAgain => _t('Ułóż wszystko od nowa', 'Arrange everything again');
+  String get onlySave => _t('Zapisz bez układania', 'Save without arranging');
+  String get removeDays => _t('Usuń podział na dni', 'Remove days');
+  String get arranged => _t('Plan ułożony', 'Plan arranged');
+  String get allDays => _t('Wszystko', 'All');
+  String day(int n) => _t('Dzień $n', 'Day $n');
+  String get noDay => _t('Bez dnia', 'No day');
+  String get moveDay => _t('Zmień dzień', 'Change day');
+  String get chooseDay => _t('Wybierz dzień', 'Choose a day');
+  String get emptyDay => _t('Nic tu jeszcze nie ma.', 'Nothing here yet.');
+  String get closedThatDay => _t('Tego dnia zamknięte', 'Closed that day');
+  String get longDay => _t('dużo jak na jeden dzień', 'a lot for one day');
+  String photoByUser(String nick) => _t('Fot. $nick', 'Photo: $nick');
+
+  String _weekday(DateTime d, {bool short = false}) {
+    final names = lang == 'pl'
+        ? const ['poniedziałek', 'wtorek', 'środa', 'czwartek', 'piątek', 'sobota', 'niedziela']
+        : const ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+    const shortPl = ['pn.', 'wt.', 'śr.', 'czw.', 'pt.', 'sob.', 'niedz.'];
+    if (!short) return names[d.weekday - 1];
+    return lang == 'pl' ? shortPl[d.weekday - 1] : names[d.weekday - 1].substring(0, 3);
+  }
+
+  String _month(int month) => (lang == 'pl'
+      ? const [
+          'stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca', //
+          'lipca', 'sierpnia', 'września', 'października', 'listopada', 'grudnia',
+        ]
+      : const [
+          'January', 'February', 'March', 'April', 'May', 'June', //
+          'July', 'August', 'September', 'October', 'November', 'December',
+        ])[month - 1];
+
+  /// Np. „pt. 1 maja”.
+  String shortDate(DateTime d) => '${_weekday(d, short: true)} ${d.day} ${_month(d.month)}';
+
+  /// Np. „piątek, 1 maja 2027”.
+  String longDate(DateTime d) => '${_weekday(d)}, ${d.day} ${_month(d.month)} ${d.year}';
+
+  /// Np. „1–4 maja” albo „30 kwietnia – 2 maja”.
+  String dateRange(DateTime from, DateTime to) => from == to
+      ? '${from.day} ${_month(from.month)}'
+      : from.month == to.month && from.year == to.year
+      ? '${from.day}–${to.day} ${_month(to.month)}'
+      : '${from.day} ${_month(from.month)} – ${to.day} ${_month(to.month)}';
+
   String get route => _t('Trasa', 'Route');
   String get planRoute => _t('Wyznacz trasę', 'Plan a route');
   String get routeEmpty => _t(

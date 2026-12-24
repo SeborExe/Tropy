@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tropy/app_state.dart';
 import 'package:tropy/catalog.dart';
 import 'package:tropy/screens/home_screen.dart';
+import 'package:tropy/screens/interests_screen.dart';
 import 'package:tropy/models.dart';
 import 'package:tropy/route_planner.dart';
 import 'package:tropy/screens/place_sheet.dart';
@@ -30,6 +31,19 @@ void main() {
     await tester.tap(find.textContaining('Ramen').first);
     await tester.pump();
     expect(find.textContaining('Pokaż na mapie'), findsOneWidget);
+  });
+
+  testWidgets('przebudowanie aplikacji nie zakłada drugiej podróży', (tester) async {
+    Widget app(ThemeData theme) => MaterialApp(theme: theme, home: HomeScreen(state: state));
+    await tester.pumpWidget(app(ThemeData.light()));
+    await tester.tap(find.text('Tokio'));
+    await tester.pumpAndSettle();
+    Trip shown() => tester.widget<InterestsScreen>(find.byType(InterestsScreen)).trip;
+    final before = shown();
+
+    await tester.pumpWidget(app(ThemeData.dark()));
+    await tester.pumpAndSettle();
+    expect(shown(), same(before));
   });
 
   testWidgets('dodanie miejsca do planu', (tester) async {

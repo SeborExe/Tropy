@@ -334,10 +334,14 @@ class TripRoute {
 
 /// Średnia ocen miejsca od wszystkich użytkowników.
 class PlaceRating {
-  const PlaceRating({required this.count, required this.average});
+  const PlaceRating({required this.count, required this.average, this.photo, this.photoBy});
 
   final int count;
   final double average;
+
+  /// Zdjęcie z jednej z opinii (ścieżka w zasobniku) i pseudonim autora.
+  final String? photo;
+  final String? photoBy;
 
   /// Średnia ostrożna: pojedyncza piątka nie wygrywa z setką ocen 4,7.
   double get fair => (average * count + 3.7 * 5) / (count + 5);
@@ -373,6 +377,10 @@ class Trip {
     this.synced = false,
     this.code,
     List<String>? members,
+    this.dayCount = 0,
+    this.firstDay,
+    this.daysTime = 0,
+    Map<String, int>? dayOf,
   }) : subs = subs ?? {},
        plan = plan ?? {},
        visited = visited ?? {},
@@ -380,7 +388,8 @@ class Trip {
        nameTime = nameTime ?? created.millisecondsSinceEpoch,
        routeTime = routeTime ?? (route == null ? 0 : created.millisecondsSinceEpoch),
        times = times ?? {},
-       members = members ?? const [] {
+       members = members ?? const [],
+       dayOf = dayOf ?? {} {
     // Podróże z wersji 0.3 nie mają czasów zmian.
     for (final id in {...this.plan, ...this.visited}) {
       this.times.putIfAbsent(id, () => created.millisecondsSinceEpoch);
@@ -405,6 +414,11 @@ class Trip {
     synced: json['synced'] as bool? ?? false,
     code: json['code'] as String?,
     members: (json['members'] as List?)?.cast<String>(),
+    // Podział na dni jest od wersji 0.8.
+    dayCount: json['dayCount'] as int? ?? 0,
+    firstDay: DateTime.tryParse(json['firstDay'] as String? ?? ''),
+    daysTime: json['daysTime'] as int? ?? 0,
+    dayOf: (json['dayOf'] as Map?)?.cast<String, int>(),
   );
 
   /// Podróż pobrana z serwera.
@@ -442,6 +456,16 @@ class Trip {
   /// Kiedy ostatnio zmieniono każde miejsce, także te usunięte z planu.
   final Map<String, int> times;
 
+  /// Liczba dni podróży. Zero: plan nie jest podzielony na dni.
+  int dayCount;
+
+  /// Data pierwszego dnia, jeśli użytkownik ją podał.
+  DateTime? firstDay;
+  int daysTime;
+
+  /// Dzień (od 1) przypisany miejscom z planu. Czytaj przez [dayFor].
+  final Map<String, int> dayOf;
+
   bool needsSync;
 
   /// Czy podróż jest już na serwerze.
@@ -471,6 +495,27 @@ class Trip {
     nameTime = _next(nameTime);
     _changed();
   }
+
+  void stampDays() {
+    daysTime = _next(daysTime);
+    _changed();
+  }
+
+  /// Dzień miejsca albo null, gdy nie ma go w planie lub nie ma dnia.
+  int? dayFor(String placeId) {
+    final day = dayOf[placeId];
+    return day != null && day <= dayCount && plan.contains(placeId) ? day : null;
+  }
+
+  /// Data dnia o numerze [day], liczonym od 1.
+  DateTime? dateOf(int day) {
+    final first = firstDay;
+    // Przez konstruktor, a nie dodawanie 24 godzin, bo zmiana czasu przesunęłaby datę.
+    return first == null ? null : DateTime(first.year, first.month, first.day + day - 1);
+  }
+
+  static String _isoDate(DateTime d) =>
+      '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
   void stampRoute() {
     routeTime = _next(routeTime);
@@ -502,7 +547,13 @@ class Trip {
               ? 1
               : 0,
           time,
+          if (plan.contains(id) && dayOf[id] != null) dayOf[id],
         ],
+    },
+    // Podróż bez podziału na dni wygląda dla serwera tak jak dawniej.
+    if (daysTime > 0) ...{
+      'days': {'n': dayCount, 'from': firstDay == null ? null : _isoDate(firstDay!)},
+      'dt': daysTime,
     },
     'route': route?.withStreets(null).toJson(),
     'rt': routeTime,
@@ -520,11 +571,24 @@ class Trip {
     }
     for (final MapEntry(key: id, value: mark) in (doc['marks'] as Map).cast<String, List<dynamic>>().entries) {
       final time = (mark[1] as num).toInt();
-      if (time < (times[id] ?? 0)) continue;
+      final known = times[id] ?? 0;
+      if (time < known) continue;
       times[id] = time;
+      if (mark.length > 2) {
+        dayOf[id] = (mark[2] as num).toInt();
+      } else if (time > known) {
+        // Ta sama zmiana bez numeru dnia pochodzi z bazy, która jeszcze nie zna dni.
+        dayOf.remove(id);
+      }
       final value = (mark[0] as num).toInt();
       value >= 1 ? plan.add(id) : plan.remove(id);
       value == 2 ? visited.add(id) : visited.remove(id);
+    }
+    final dt = (doc['dt'] as num? ?? 0).toInt();
+    if (doc['days'] case final Map<dynamic, dynamic> days when dt >= daysTime) {
+      daysTime = dt;
+      dayCount = (days['n'] as num).toInt();
+      firstDay = DateTime.tryParse(days['from'] as String? ?? '');
     }
     final rt = (doc['rt'] as num).toInt();
     if (rt > routeTime || (rt == routeTime && route == null)) {
@@ -553,5 +617,11 @@ class Trip {
     'synced': synced,
     if (code != null) 'code': code,
     if (members.isNotEmpty) 'members': members,
+    if (daysTime > 0) ...{
+      'dayCount': dayCount,
+      if (firstDay != null) 'firstDay': _isoDate(firstDay!),
+      'daysTime': daysTime,
+      'dayOf': dayOf,
+    },
   };
 }

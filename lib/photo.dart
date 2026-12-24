@@ -15,7 +15,7 @@ class PhotoImage extends ImageProvider<PhotoImage> {
   final String path;
 
   static final _http = HttpClient()
-    ..userAgent = 'Tropy/0.7 (Android; +https://github.com/SeborExe/Tropy)'
+    ..userAgent = 'Tropy/0.8 (Android; +https://github.com/SeborExe/Tropy)'
     ..maxConnectionsPerHost = 4
     ..connectionTimeout = const Duration(seconds: 12);
 

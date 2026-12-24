@@ -124,6 +124,16 @@ void main() {
       expect(t.needsSync, isFalse);
     }
 
+    // Dni przechodzą przez serwer, a miejsce ma zdjęcie z opinii
+    ania
+      ..setDays(trip, 3, DateTime(2027, 5, 1))
+      ..assignDays(trip, {place.id: 2});
+    await ania.cloud.syncTrip(trip);
+    await bartek.cloud.syncTrip(joined);
+    expect((joined.dayCount, joined.firstDay, joined.dayFor(place.id)), (3, DateTime(2027, 5, 1), 2));
+    await guest.cloud.loadRatings('tokyo', force: true);
+    expect((guest.rating(place.id)!.photo, guest.rating(place.id)!.photoBy), (had.last, 'Ania$stamp'));
+
     // Usunięcie konta zostawia podróż drugiej osobie i w telefonie
     await ania.cloud.deleteAccount();
     expect(ania.cloud.account, isNull);

@@ -18,7 +18,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   try {
     // Serwer map prosi, żeby aplikacje się przedstawiały.
-    await setHttpHeaders({'User-Agent': 'Tropy/0.7 (Android)'});
+    await setHttpHeaders({'User-Agent': 'Tropy/0.8 (Android)'});
   } on Object catch (e) {
     debugPrint('User-Agent: $e');
   }
@@ -57,24 +57,68 @@ class TropyApp extends StatelessWidget {
   final Future<AppState> state;
 
   @override
-  Widget build(BuildContext context) => MaterialApp(
+  Widget build(BuildContext context) => FutureBuilder<AppState>(
+    future: state,
+    builder: (context, snapshot) {
+      final ready = snapshot.data;
+      if (ready != null) {
+        return _ByLanguage(state: ready, builder: (lang) => _app(HomeScreen(state: ready), lang));
+      }
+      final device = PlatformDispatcher.instance.locale.languageCode;
+      return _app(
+        Scaffold(
+          body: Center(
+            child: snapshot.hasError ? Text(Strings(device).dataFailed) : const CircularProgressIndicator(),
+          ),
+        ),
+        device,
+      );
+    },
+  );
+
+  Widget _app(Widget home, String lang) => MaterialApp(
     title: 'Tropy',
     debugShowCheckedModeBanner: false,
     theme: appTheme(Brightness.light),
     darkTheme: appTheme(Brightness.dark),
-    home: FutureBuilder<AppState>(
-      future: state,
-      builder: (context, snapshot) {
-        final ready = snapshot.data;
-        if (ready != null) return HomeScreen(state: ready);
-        return Scaffold(
-          body: Center(
-            child: snapshot.hasError
-                ? Text(Strings(PlatformDispatcher.instance.locale.languageCode).dataFailed)
-                : const CircularProgressIndicator(),
-          ),
-        );
-      },
-    ),
+    // Kalendarz i inne gotowe okienka mówią językiem wybranym w aplikacji.
+    locale: Locale(lang == 'pl' ? 'pl' : 'en'),
+    supportedLocales: const [Locale('pl'), Locale('en')],
+    localizationsDelegates: GlobalMaterialLocalizations.delegates,
+    home: home,
   );
+}
+
+/// Przebudowuje całą aplikację tylko po zmianie języka, a nie po każdej zmianie w planie.
+class _ByLanguage extends StatefulWidget {
+  const _ByLanguage({required this.state, required this.builder});
+
+  final AppState state;
+  final Widget Function(String lang) builder;
+
+  @override
+  State<_ByLanguage> createState() => _ByLanguageState();
+}
+
+class _ByLanguageState extends State<_ByLanguage> {
+  late String _lang = widget.state.lang;
+
+  @override
+  void initState() {
+    super.initState();
+    widget.state.addListener(_check);
+  }
+
+  @override
+  void dispose() {
+    widget.state.removeListener(_check);
+    super.dispose();
+  }
+
+  void _check() {
+    if (widget.state.lang != _lang) setState(() => _lang = widget.state.lang);
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder(_lang);
 }

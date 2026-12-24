@@ -15,6 +15,7 @@ class RouteOptions {
     required this.food,
     required this.fromMe,
     this.start,
+    this.day,
     int? wanted,
   }) : wanted = wanted ?? count;
 
@@ -26,6 +27,9 @@ class RouteOptions {
   final int? minutes;
   final FoodWish food;
   final bool fromMe;
+
+  /// Trasa tylko z miejsc tego dnia. Null: z całego planu.
+  final int? day;
 
   /// Wybrany punkt, gdy trasa nie zaczyna się od użytkownika.
   final StartPoint? start;
@@ -115,14 +119,15 @@ class RouteBuilder {
   static Future<List<String>> _run(List<RouteCandidate> pool, RouteRequest request) =>
       Isolate.run(() => RoutePlanner(pool, request).plan());
 
-  List<Place> unvisitedPlan() => [
+  /// Nieodwiedzone miejsca z planu, z [day] tylko z tego dnia.
+  List<Place> unvisitedPlan([int? day]) => [
     for (final id in trip.plan)
-      if (!trip.visited.contains(id))
+      if (!trip.visited.contains(id) && (day == null || trip.dayFor(id) == day))
         if (state.catalog.place(id) case final Place p) p,
   ];
 
   List<RouteCandidate> _planPool(RouteOptions options) {
-    final pool = [for (final p in unvisitedPlan()) _candidate(p, trip.subs, 1)];
+    final pool = [for (final p in unvisitedPlan(options.day)) _candidate(p, trip.subs, 1)];
     if (options.food != FoodWish.first || pool.any((c) => c.isFood)) return pool;
     // Głodny, a w planie nie ma jedzenia: do wyboru dochodzą polecane i dobrze opisane lokale.
     return [

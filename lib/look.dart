@@ -9,6 +9,11 @@ const brand = Color(0xFFD92638);
 /// Gwiazdki ocen.
 const gold = Color(0xFFE8A400);
 
+const _dayColors = ['#D92638', '#1971C2', '#B35C00', '#7048E8', '#0C7C8C', '#C2255C', '#8A6D00', '#4C6EF5'];
+
+/// Kolor dnia podróży, na liście i na mapie. Zieleń jest zajęta przez odwiedzone miejsca.
+String dayColor(int day) => _dayColors[(day - 1) % _dayColors.length];
+
 /// Zielony znacznik odwiedzonych miejsc, na mapie i na listach.
 const visitedColor = '#2B8A3E';
 
@@ -55,6 +60,11 @@ ColorScheme _scheme(Brightness brightness) {
           onSurfaceVariant: const Color(0xFF5A5F6B),
           outline: const Color(0xFF8A909C),
           outlineVariant: const Color(0xFFDCDFE4),
+          secondaryContainer: const Color(0xFFEAECEF),
+          onSecondaryContainer: const Color(0xFF16181D),
+          inverseSurface: const Color(0xFF26292F),
+          onInverseSurface: Colors.white,
+          inversePrimary: const Color(0xFFFF8F98),
           surfaceTint: Colors.transparent,
         )
       : base.copyWith(
@@ -70,6 +80,11 @@ ColorScheme _scheme(Brightness brightness) {
           onSurfaceVariant: const Color(0xFFA9AEB9),
           outline: const Color(0xFF747A86),
           outlineVariant: const Color(0xFF363A41),
+          secondaryContainer: const Color(0xFF2B2E35),
+          onSecondaryContainer: const Color(0xFFF2F3F5),
+          inverseSurface: const Color(0xFF3B3F47),
+          onInverseSurface: Colors.white,
+          inversePrimary: const Color(0xFFFF8F98),
           surfaceTint: Colors.transparent,
         );
 }

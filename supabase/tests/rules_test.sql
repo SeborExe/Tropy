@@ -185,5 +185,43 @@ insert into storage.objects (bucket_id, name) select 'review-photos', help.u(7) 
 select help.login(7);
 select throws_ok($$ select help.send(help.pic(7, 7)) $$, '42501', null, 'limit na godzinę');
 
+-- Dni podróży
+reset role;
+create function help.days(marks jsonb, n int, first text, dt numeric) returns jsonb language sql as $$
+  select help.doc(marks) || jsonb_build_object('days', jsonb_build_object('n', n, 'from', first), 'dt', dt)
+$$;
+create function help.sync(doc jsonb) returns jsonb language sql as $$
+  select public.sync_trip('aaaaaaaa-0000-4000-8000-000000000008', doc) -> 'doc'
+$$;
+grant execute on all functions in schema help to anon, authenticated;
+select help.login(8);
+select is(help.sync(help.doc('{"n1": [1, 100], "n2": [1, 100]}')) -> 'days', null, 'podróż ze starszej wersji nie ma dni');
+select is(help.sync(help.days('{"n1": [1, 200, 2], "n2": [1, 100]}', 3, '2027-05-01', 10)) -> 'days', '{"n": 3, "from": "2027-05-01"}', 'dni się zapisują');
+select is(help.sync(help.doc('{"n1": [1, 200], "n2": [2, 300]}')) -> 'marks', '{"n1": [1, 200, 2], "n2": [2, 300]}', 'starsza wersja nie kasuje przypisania do dnia');
+select is(help.sync(help.doc('{}')) -> 'days' ->> 'n', '3', 'ani liczby dni');
+select is(help.sync(help.days('{"n2": [2, 400, 1]}', 5, null, 5)) -> 'days' ->> 'n', '3', 'starsza zmiana dni nie wygrywa');
+select is(help.sync(help.days('{}', 0, null, 20)) -> 'days', '{"n": 0, "from": null}', 'podział na dni można usunąć');
+select throws_ok($$ select help.sync(help.days('{}', 31, null, 30)) $$, 'P0001', 'trip_invalid');
+select throws_ok($$ select help.sync(help.days('{}', 2, 'jutro', 30)) $$, 'P0001', 'trip_invalid');
+select throws_ok($$ select help.sync(help.days('{"n1": [1, 1, 99]}', 2, null, 30)) $$, 'P0001', 'trip_invalid');
+select throws_ok($$ select help.sync(help.days('{"n1": [1, 1, "x"]}', 2, null, 30)) $$, 'P0001', 'trip_invalid');
+select throws_ok($$ select help.sync(help.days('{"n1": [null, 1]}', 2, null, 30)) $$, 'P0001', 'trip_invalid');
+
+-- Zdjęcie podróżnych przy miejscu
+select help.login(7);
+select lives_ok($$ select public.save_review('n9', 'tokyo', 5, '', '{}', array[help.pic(7, 2)]) $$);
+select help.login(0);
+select is((select photo from public.city_stats('tokyo') where place_id = 'n9'), help.pic(7, 2), 'miejsce ma zdjęcie');
+select is((select photo_by from public.city_stats('tokyo') where place_id = 'n9'), 'Fotograf', 'i podpis');
+select help.login(8);
+select public.block_user(help.u(7), true);
+select is((select photo from public.city_stats('tokyo') where place_id = 'n9'), null, 'zdjęć zablokowanej osoby nie widać');
+select is((select n from public.city_stats('tokyo') where place_id = 'n9'), 1::bigint, 'ale jej ocena się liczy');
+reset role;
+update public.reviews set hidden = true where user_id = help.u(7);
+select help.login(0);
+select is((select count(*) from public.city_stats('tokyo') where place_id = 'n9'), 0::bigint, 'ukryta opinia nie daje zdjęcia');
+reset role;
+
 select * from finish();
 rollback;

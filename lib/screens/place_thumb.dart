@@ -6,10 +6,19 @@ import '../photo.dart';
 
 /// Miniatura miejsca na listach: zdjęcie albo ikona kategorii, z ptaszkiem po odwiedzeniu.
 class PlaceThumb extends StatelessWidget {
-  const PlaceThumb({super.key, required this.place, required this.category, this.visited = false, this.size = 60});
+  const PlaceThumb({
+    super.key,
+    required this.place,
+    required this.category,
+    this.travellerPhoto,
+    this.visited = false,
+    this.size = 60,
+  });
 
   final Place place;
   final PlaceCategory category;
+  /// Adres zdjęcia z opinii, gdy miejsce nie ma innego.
+  final String? travellerPhoto;
   final bool visited;
   final double size;
 
@@ -29,7 +38,7 @@ class PlaceThumb extends StatelessWidget {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            if (place.photo case final photo?) Photo(PhotoImage(photo.small), fallback: icon) else icon,
+            if (place.photo?.small ?? travellerPhoto case final path?) Photo(PhotoImage(path), fallback: icon) else icon,
             if (visited)
               ColoredBox(
                 color: hexColor(visitedColor).withValues(alpha: 0.72),

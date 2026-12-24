@@ -51,6 +51,7 @@ flutter run --dart-define-from-file=supabase/public.json
 | `lib/cloud.dart` | Konto, oceny i synchronizacja podróży |
 | `lib/backend.dart` | Połączenie z Supabase |
 | `supabase/` | Baza: tabele, zasady i ich testy |
+| `lib/day_planner.dart` | Rozkładanie planu na dni |
 | `lib/opening_hours.dart` | Czytanie godzin otwarcia z OpenStreetMap |
 
 ### Nowe miasto
@@ -80,6 +81,10 @@ Serwerem jest Supabase. Adres i **klucz publiczny** są w `supabase/public.json`
 - Telefon jest źródłem prawdy. Zmiany w podróży mają znacznik czasu i łączą się miejsce po miejscu, więc dwie osoby mogą planować naraz.
 - Nowe zmiany w bazie dopisuj jako kolejny plik w `supabase/migrations`, nie w istniejącym.
 - `supabase start && supabase test db` sprawdza zasady na własnym komputerze (potrzebny Docker). To samo robi zadanie **Testy bazy**.
+
+### Plan z podziałem na dni
+
+`lib/day_planner.dart` rozkłada miejsca na dni: każdy dzień ma być w jednej okolicy, podobnie długi i z czymś do jedzenia, a z datą także bez miejsc zamkniętych w swoim dniu. Kolejność w dniu jest liczona na bieżąco. Numer dnia jest zapisany przy miejscu (`Trip.dayOf`) i synchronizuje się jak reszta planu.
 
 ### Zdjęcia przy ocenach
 

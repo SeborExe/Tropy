@@ -16,12 +16,13 @@ Future<RouteOptions?> showRouteSheet(
   required int planned,
   RouteOptions? last,
   StartPoint? start,
+  int? day,
 }) => showModalBottomSheet<RouteOptions>(
   context: context,
   isScrollControlled: true,
   useSafeArea: true,
   showDragHandle: true,
-  builder: (_) => RouteForm(state: state, city: city, planned: planned, last: last, start: start),
+  builder: (_) => RouteForm(state: state, city: city, planned: planned, last: last, start: start, day: day),
 );
 
 class RouteForm extends StatefulWidget {
@@ -32,6 +33,7 @@ class RouteForm extends StatefulWidget {
     required this.planned,
     this.last,
     this.start,
+    this.day,
   });
 
   final AppState state;
@@ -40,6 +42,9 @@ class RouteForm extends StatefulWidget {
   /// Ile nieodwiedzonych miejsc jest w planie.
   final int planned;
   final RouteOptions? last;
+
+  /// Trasa na wybrany dzień: tylko z planu i domyślnie przez wszystkie jego miejsca.
+  final int? day;
 
   /// Start wskazany przytrzymaniem mapy.
   final StartPoint? start;
@@ -51,8 +56,8 @@ class RouteForm extends StatefulWidget {
 class _RouteFormState extends State<RouteForm> {
   static const _hours = <int?>[null, 2, 3, 4, 6, 8];
 
-  late bool _discover = widget.planned == 0 || (widget.last?.discover ?? false);
-  late int _count = widget.last?.wanted ?? 5;
+  late bool _discover = widget.day == null && (widget.planned == 0 || (widget.last?.discover ?? false));
+  late int _count = widget.day == null ? widget.last?.wanted ?? 5 : 10;
   late int? _minutes = widget.last?.minutes;
   late FoodWish _food = widget.last?.food ?? FoodWish.onTheWay;
   late StartPoint? _start = widget.start ?? widget.last?.start;
@@ -90,9 +95,12 @@ class _RouteFormState extends State<RouteForm> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(s.planRoute, style: text.headlineSmall),
+          Text(
+            widget.day == null ? s.planRoute : '${s.day(widget.day!)}: ${s.route.toLowerCase()}',
+            style: text.headlineSmall,
+          ),
           const SizedBox(height: 14),
-          SegmentedButton<bool>(
+          if (widget.day == null) SegmentedButton<bool>(
             showSelectedIcon: false,
             segments: [
               ButtonSegment(value: false, enabled: widget.planned > 0, label: Text(s.fromPlan(widget.planned))),
@@ -190,6 +198,7 @@ class _RouteFormState extends State<RouteForm> {
                 food: _food,
                 fromMe: _fromMe,
                 start: _start,
+                day: widget.day,
               ),
             ),
           ),

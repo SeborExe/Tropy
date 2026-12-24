@@ -227,6 +227,8 @@ class Cloud {
           r['place_id'] as String: PlaceRating(
             count: (r['n'] as num).toInt(),
             average: double.parse('${r['avg']}'),
+            photo: r['photo'] as String?,
+            photoBy: r['photo_by'] as String?,
           ),
       };
       _state.setRatings(cityId, fresh);
@@ -272,6 +274,12 @@ class Cloud {
   }
 
   static String _small(String path) => path.replaceFirst(RegExp(r'\.jpg$'), '_s.jpg');
+
+  /// Zdjęcie podróżnych dla miejsca, które nie ma innego.
+  String? placePhoto(Place place, {bool small = false}) {
+    final path = place.photo == null && enabled ? _state.rating(place.id)?.photo : null;
+    return path == null ? null : photoUrl(path, small: small);
+  }
 
   String photoUrl(String path, {bool small = false}) => _backend!.photoUrl(small ? _small(path) : path);
 

@@ -1,9 +1,16 @@
 import 'catalog.dart';
+import 'look.dart';
 import 'models.dart';
 import 'route_builder.dart';
 
-/// Zamienia miejsca na punkty GeoJSON, które rysuje mapa.
-Map<String, dynamic> placesGeoJson(Iterable<Place> places, Catalog catalog, Trip trip, String lang) => {
+/// Zamienia miejsca na punkty GeoJSON, które rysuje mapa. Z [byDay] mają kolor i numer dnia.
+Map<String, dynamic> placesGeoJson(
+  Iterable<Place> places,
+  Catalog catalog,
+  Trip trip,
+  String lang, {
+  bool byDay = false,
+}) => {
   'type': 'FeatureCollection',
   'features': [
     for (final p in places)
@@ -12,7 +19,11 @@ Map<String, dynamic> placesGeoJson(Iterable<Place> places, Catalog catalog, Trip
         'properties': {
           'pid': p.id,
           'n': p.name(lang),
-          'c': catalog.categoryOf(catalog.mainSub(p, trip.subs)).color,
+          'c': switch (byDay ? trip.dayFor(p.id) : null) {
+            final int day => dayColor(day),
+            _ => catalog.categoryOf(catalog.mainSub(p, trip.subs)).color,
+          },
+          'd': byDay ? '${trip.dayFor(p.id) ?? ''}' : '',
           'v': trip.visited.contains(p.id) ? 1 : 0,
           'p': trip.plan.contains(p.id) ? 1 : 0,
         },
