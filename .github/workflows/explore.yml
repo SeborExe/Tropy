@@ -1,0 +1,13 @@
+name: Rozpoznanie
+on: {push: {branches: [claude/explore]}}
+permissions: {contents: write}
+jobs:
+  x:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 -u explore.py
+      - run: |
+          git config user.name bot; git config user.email bot@users.noreply.github.com
+          git checkout --orphan out; git reset -q; git add -f out; git commit -qm out; git push -f origin HEAD:claude/explore-out
