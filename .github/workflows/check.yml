@@ -1,0 +1,17 @@
+name: Sprawdzenie serwera
+on:
+  push:
+    branches: [claude/server-check]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          U=$(jq -r .SUPABASE_URL supabase/public.json); K=$(jq -r .SUPABASE_KEY supabase/public.json)
+          echo "WYNIK plik: $(curl -sS "$U/storage/v1/object/public/review-photos/nie-ma.jpg" -H "apikey: $K")"
+          echo "WYNIK kosz-kontrolny: $(curl -sS "$U/storage/v1/object/public/taki-kosz-nie-istnieje/nie-ma.jpg" -H "apikey: $K")"
+          echo "WYNIK save_review: $(curl -sS "$U/rest/v1/rpc/save_review" -H "apikey: $K" -H 'Content-Type: application/json' -d '{"p_place":"n1","p_city":"tokyo","p_stars":5,"p_body":"","p_tags":[],"p_photos":[]}')"
