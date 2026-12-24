@@ -83,8 +83,8 @@ CATS = [
         ("faith", "Meczety, synagogi i inne", "Mosques, synagogues & more", [{"amenity": "place_of_worship", "religion": ["muslim", "jewish", "hindu", "sikh", "confucian", "taoist"]}], W),
         ("palace", "Pałace i zamki", "Palaces & castles", [{"historic": ["castle", "palace", "manor", "city_gate"]}], W),
         ("monument", "Pomniki i zabytki", "Monuments & heritage", [{"historic": ["monument", "memorial", "ruins", "archaeological_site", "tomb"]}], W),
-        # Tylko Wrocław. Reguła z nazwy, bo krasnale nie mają haseł w Wikidanych.
-        ("dwarf", "Wrocławskie krasnale", "Wrocław dwarfs", [{"tourism": "artwork", "name": "~([Kk]rasnal|[Kk]rasno|[Dd]warf)"}]),
+        # W praktyce tylko Wrocław: w OSM jest ich tam prawie 700, dlatego limit jest wyższy niż zwykle.
+        ("dwarf", "Wrocławskie krasnale", "Wrocław dwarfs", [{"tourism": "artwork", "artwork_type": "dwarf", "name": "*"}], {"cap": 1000}),
         ("cemetery", "Słynne cmentarze", "Famous cemeteries", [{"landuse": "cemetery"}, {"amenity": "grave_yard"}], W),
     ]),
     ("culture", "Muzea i kultura", "Museums & culture", "#B0457B", [
