@@ -17,3 +17,6 @@ jobs:
           echo "WYNIK save_review: $(curl -sS "$U/rest/v1/rpc/save_review" -H "apikey: $K" -H 'Content-Type: application/json' -d '{"p_place":"n1","p_city":"tokyo","p_stars":5,"p_body":"","p_tags":[],"p_photos":[]}')"
           echo "WYNIK city_stats: $(curl -sS "$U/rest/v1/rpc/city_stats" -H "apikey: $K" -H 'Content-Type: application/json' -d '{"p_city":"tokyo"}' | head -c 400)"
           echo "WYNIK openapi: $(curl -sS "$U/rest/v1/rpc/city_stats?select=photo" -H "apikey: $K" -H 'Content-Type: application/json' -d '{"p_city":"tokyo"}' | head -c 400)"
+          echo "WYNIK vote_trip: $(curl -sS -w ' HTTP %{http_code}' "$U/rest/v1/rpc/vote_trip" -H "apikey: $K" -H 'Content-Type: application/json' -d '{"p_id":"00000000-0000-4000-8000-000000000000","p_votes":{}}' | head -c 400)"
+          echo "WYNIK brak_funkcji: $(curl -sS -w ' HTTP %{http_code}' "$U/rest/v1/rpc/nie_ma_takiej" -H "apikey: $K" -H 'Content-Type: application/json' -d '{}' | head -c 400)"
+          echo "WYNIK tabela: $(curl -sS -w ' HTTP %{http_code}' "$U/rest/v1/trip_members?select=votes&limit=1" -H "apikey: $K" | head -c 400)"
