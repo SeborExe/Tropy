@@ -28,7 +28,7 @@ class PlaceThumb extends StatelessWidget {
     final icon = ColoredBox(
       color: tint(category.color, brightness),
       child: Center(
-        child: Icon(categoryIcon(category.id), size: size * 0.42, color: accent(category.color, brightness)),
+        child: Icon(placeIcon(place, category.id), size: size * 0.42, color: accent(category.color, brightness)),
       ),
     );
     return SizedBox.square(

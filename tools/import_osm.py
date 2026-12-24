@@ -159,6 +159,11 @@ def to_place(el, subs):
         "phone": (t.get("phone") or t.get("contact:phone") or "").split(";")[0].strip() or None,
         "wikidata": t.get("wikidata", "").split(";")[0].strip() or None,
     }
+    if "dwarf" in subs:   # przy krasnalach opis mowi, gdzie dokladnie szukac
+        p["tipPl"] = t.get("description:pl") or t.get("description")
+        p["tipEn"] = t.get("description:en")
+        for k in ("tipPl", "tipEn"):
+            p[k] = p[k] and p[k][:1].upper() + p[k][1:]
     return {k: v for k, v in p.items() if v is not None}
 
 

@@ -18,7 +18,7 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   try {
     // Serwer map prosi, żeby aplikacje się przedstawiały.
-    await setHttpHeaders({'User-Agent': 'Tropy/0.8 (Android)'});
+    await setHttpHeaders({'User-Agent': 'Tropy/0.9 (Android)'});
   } on Object catch (e) {
     debugPrint('User-Agent: $e');
   }
@@ -34,6 +34,7 @@ Future<AppState> _load() async {
     debugPrint('Supabase: $e');
   }
   final state = AppState(await Catalog.load(all: false), await SharedPreferences.getInstance(), backend);
+  await state.offline.load();
   unawaited(state.cloud.restore());
   unawaited(PhotoImage.prune());
   unawaited(_warmUp(state));

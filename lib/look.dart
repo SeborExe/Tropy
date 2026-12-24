@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'models.dart';
+
 /// Zamienia #RRGGBB na [Color].
 Color hexColor(String hex) => Color(int.parse(hex.substring(1), radix: 16) | 0xFF000000);
 
@@ -42,6 +44,10 @@ const Map<String, IconData> categoryIcons = {
 };
 
 IconData categoryIcon(String id) => categoryIcons[id] ?? Icons.place;
+
+/// Ikona miejsca: krasnal ma własną, reszta ikonę kategorii.
+IconData placeIcon(Place place, String categoryId) =>
+    place.subs.contains(dwarfSub) ? Icons.emoji_people : categoryIcon(categoryId);
 
 ColorScheme _scheme(Brightness brightness) {
   final base = ColorScheme.fromSeed(seedColor: brand, brightness: brightness);

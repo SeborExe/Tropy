@@ -450,4 +450,57 @@ class Strings {
     final km = (meters / 1000).toStringAsFixed(meters < 9950 ? 1 : 0);
     return '${lang == 'pl' ? km.replaceAll('.', ',') : km} km';
   }
+
+  // ---------- miasto offline ----------
+
+  String get offline => _t('Miasto bez internetu', 'City offline');
+  String offlineHow(String city) => _t(
+    '$city w telefonie: mapa, Twój plan i zdjęcia zadziałają także bez zasięgu i bez roamingu.',
+    '$city on your phone: the map, your plan and photos keep working with no signal and no roaming.',
+  );
+  String get offlineWorks => _t(
+    'Mapa miasta, wszystkie miejsca z opisami i godzinami\nPlan, dni i odhaczanie\nZdjęcia polecanych miejsc i Twojego planu\nTwoja lokalizacja na mapie',
+    'The city map and every place with its details and hours\nYour plan, days and check-ins\nPhotos of our picks and your plan\nYour location on the map',
+  );
+  String get offlineNeeds => _t(
+    'Internetu nadal potrzebują: droga ulicami przy nowej trasie, opinie i synchronizacja.',
+    'You still need internet for street directions on a new route, reviews and syncing.',
+  );
+  String get downloadCity => _t('Pobierz', 'Download');
+  String downloadSize(int mb) => _t('Pobierz (ok. $mb MB)', 'Download (about $mb MB)');
+  String downloading(int percent) => _t('Pobieranie: $percent%', 'Downloading: $percent%');
+  String get downloadKeepOpen => _t(
+    'Możesz dalej korzystać z aplikacji, tylko jej nie zamykaj.',
+    'You can keep using the app, just don’t close it.',
+  );
+  String get downloadFailed => _t(
+    'Nie udało się pobrać miasta. Sprawdź internet i spróbuj jeszcze raz.',
+    'Couldn’t download the city. Check your connection and try again.',
+  );
+  String savedOn(DateTime day, int mb) =>
+      _t('Zapisane w telefonie ${longDate(day)}, $mb MB', 'Saved on your phone ${longDate(day)}, $mb MB');
+  String get refreshCity => _t('Pobierz najnowszą wersję', 'Download the latest version');
+  String get removeCity => _t('Usuń z telefonu', 'Remove from phone');
+
+  // ---------- kolekcje ----------
+
+  String get collections => _t('Kolekcje', 'Collections');
+  String foundOf(int found, int all) => _t('$found z $all', '$found of $all');
+  String get foundIt => _t('Mam to!', 'Got it!');
+  String get closeCollection => _t('Zamknij kolekcję', 'Close collection');
+  String get dwarfHunt => _t('Polowanie na krasnale', 'Dwarf hunt');
+  String get dwarfHint => _t(
+    'Rozglądaj się pod nogami i odhaczaj każdego, którego znajdziesz.',
+    'Keep an eye on the ground and check off every one you find.',
+  );
+  String get cityIcons => _t('Słynne miejsca', 'Famous places');
+  String get cityIconsHint => _t('Miejsca, bez których wyjazd się nie liczy.', 'The places that make the trip count.');
+  String get cityTastes => _t('Smaki miasta', 'City tastes');
+  String get cityTastesHint => _t('Polecane jedzenie i słodycze.', 'Our picks for food and sweets.');
+  String get cityViews => _t('Najlepsze widoki', 'Best views');
+  String get cityViewsHint => _t('Tarasy, wzgórza, mosty i malownicze zakątki.', 'Decks, hills, bridges and scenic corners.');
+  String get cityMuseums => _t('Najlepsze muzea', 'Best museums');
+  String get cityMuseumsHint => _t('Muzea i galerie, które warto zobaczyć.', 'Museums and galleries worth your time.');
+  String get pokemonHunt => _t('Pokémon i Nintendo', 'Pokémon & Nintendo');
+  String get pokemonHint => _t('Sklepy i miejsca dla fanów.', 'Shops and spots for fans.');
 }

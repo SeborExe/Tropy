@@ -155,3 +155,38 @@
 - **Sannenzaka & Ninenzaka**: brak w OSM pod tą nazwą, sprawdź ręcznie
 - **Iwatayama Monkey Park**: brak w OSM pod tą nazwą, sprawdź ręcznie
 - **Kamo River**: najbliższy obiekt o tej nazwie jest 0.7 km dalej, sprawdź ręcznie
+
+## Wrocław: 2860 miejsc z OSM
+
+- **Old Town Hall**: brak w OSM pod tą nazwą, sprawdź ręcznie
+- **Cathedral Island**: przesunięto o 77 m
+- **Cathedral of St John the Baptist**: brak w OSM pod tą nazwą, sprawdź ręcznie
+- **Japanese Garden**: przesunięto o 54 m
+- **University Museum**: przesunięto o 67 m
+- **Witches’ Bridge**: brak w OSM pod tą nazwą, sprawdź ręcznie
+- **Hansel and Gretel Houses**: brak w OSM pod tą nazwą, sprawdź ręcznie
+- **Pan Tadeusz Museum**: przesunięto o 72 m
+- **Hydropolis**: przesunięto o 113 m
+- **Depot History Centre**: najbliższy obiekt o tej nazwie jest 1.0 km dalej, sprawdź ręcznie
+- **Old Jewish Cemetery**: najbliższy obiekt o tej nazwie jest 1.0 km dalej, sprawdź ręcznie
+- **White Stork Synagogue**: przesunięto o 77 m
+- **Neon Side Gallery**: brak w OSM pod tą nazwą, sprawdź ręcznie
+- **Szczytnicki Park**: przesunięto o 243 m
+- **The Anonymous Pedestrians**: brak w OSM pod tą nazwą, sprawdź ręcznie
+- **Miś Milk Bar**: brak w OSM pod tą nazwą, sprawdź ręcznie
+- **Stu Mostów Brewery**: przesunięto o 433 m
+
+## Madryt: 4190 miejsc z OSM
+
+- **Thyssen-Bornemisza Museum**: brak w OSM pod tą nazwą, sprawdź ręcznie
+- **El Retiro Park**: przesunięto o 159 m
+- **Sobrino de Botín**: brak w OSM pod tą nazwą, sprawdź ręcznie
+- **Santiago Bernabéu Stadium**: brak w OSM pod tą nazwą, sprawdź ręcznie
+- **Royal Botanical Garden**: przesunięto o 153 m
+- **Matadero Madrid**: brak w OSM pod tą nazwą, sprawdź ręcznie
+- **Atocha Station**: brak w OSM pod tą nazwą, sprawdź ręcznie
+- **Cerro del Tío Pío**: przesunięto o 321 m
+- **Casa de Campo**: przesunięto o 494 m
+- **Madrid Río**: przesunięto o 149 m
+- **Antón Martín Market**: przesunięto o 53 m
+- **Quinta de los Molinos**: przesunięto o 352 m

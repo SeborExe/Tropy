@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../app_state.dart';
+import '../collections.dart';
 import '../day_planner.dart';
 import '../geojson.dart';
 import '../look.dart';
@@ -16,8 +17,10 @@ import '../route_builder.dart';
 import '../route_planner.dart';
 import '../street_router.dart';
 import 'account.dart';
+import 'collections_strip.dart';
 import 'days.dart';
 import 'interests_screen.dart';
+import 'offline_sheet.dart';
 import 'place_sheet.dart';
 import 'place_thumb.dart';
 import 'route_sheet.dart';
@@ -75,6 +78,13 @@ class _MapScreenState extends State<MapScreen> {
   int? _day;
   bool _arranging = false;
 
+  /// Otwarta kolekcja w zakładce Miejsca.
+  PlaceCollection? _collection;
+  late final List<PlaceCollection> _collections = collectionsOf(_state.catalog, _trip.cityId, _state.s);
+
+  /// Style mapy z chwili otwarcia ekranu: pobranie miasta nie przeładowuje mapy w trakcie używania.
+  final Map<bool, String> _styles = {};
+
   /// Kolejność miejsc w dniach, liczona od nowa tylko po zmianie dnia.
   final Map<int, (String, List<Place>)> _orders = {};
   Timer? _shared;
@@ -93,6 +103,7 @@ class _MapScreenState extends State<MapScreen> {
     _state.addListener(_changed);
     unawaited(_state.cloud.loadRatings(_trip.cityId));
     unawaited(_state.cloud.syncTrip(_trip));
+    unawaited(_state.offline.topUp(_trip.cityId, _state.photosFor(_trip.cityId)));
     // Wspólna podróż: co pół minuty sprawdzamy, co zmienili inni.
     _shared = Timer.periodic(const Duration(seconds: 30), (_) {
       if (_trip.code != null || _trip.members.length > 1) unawaited(_state.cloud.syncTrip(_trip));
@@ -124,10 +135,10 @@ class _MapScreenState extends State<MapScreen> {
 
   /// Miejsca dla wybranego trybu, przed filtrem kategorii.
   List<Place> _inMode() {
-    if (_tab == _Tab.places) return _state.catalog.matching(_trip.cityId, _trip.subs);
+    if (_tab == _Tab.places) return [...(_collection?.places ?? _state.catalog.matching(_trip.cityId, _trip.subs))];
     final day = _shownDay;
     return [
-      for (final id in _trip.plan)
+      for (final id in _state.planOf(_trip))
         if (day == null || (_trip.dayFor(id) ?? 0) == day)
           if (_state.catalog.place(id) case final Place p) p,
     ];
@@ -481,6 +492,7 @@ class _MapScreenState extends State<MapScreen> {
           _trip,
           _state.lang,
           byDay: tab == _Tab.plan && _hasDays,
+          found: tab == _Tab.places && _collection != null ? _state.visitedIn(_trip.cityId) : const {},
         );
         final route = _trip.route;
         await _map!.setGeoJsonSource(_foundSource, geo(_Tab.places));
@@ -555,7 +567,7 @@ class _MapScreenState extends State<MapScreen> {
         (route.lat, route.lng),
         for (final id in route.stops)
           if (_state.catalog.place(id) case final Place p) (p.lat, p.lng),
-      ] else if (_tab == _Tab.plan)
+      ] else if (_tab == _Tab.plan || _collection != null)
         for (final p in _inMode()) (p.lat, p.lng),
     ];
     if (points.isEmpty) return;
@@ -656,6 +668,7 @@ class _MapScreenState extends State<MapScreen> {
     _toTop();
     _update(() {
       _tab = tab;
+      _collection = null;
       _category = null;
       _query = '';
       _searching = false;
@@ -663,6 +676,19 @@ class _MapScreenState extends State<MapScreen> {
     _fit();
     // Wejście na zakładkę ponawia nieudane pobieranie.
     if (tab == _Tab.route) unawaited(_loadStreets(retry: true));
+  }
+
+  void _showCollection(PlaceCollection? collection) {
+    _toTop();
+    _update(() {
+      _collection = collection;
+      _category = null;
+      _query = '';
+      _searching = false;
+    });
+    _fit();
+    // Szukanie figurek ma sens od tych, które są obok.
+    if (collection?.id == dwarfSub) unawaited(_toggleNearest(true));
   }
 
   Future<void> _editDays() async {
@@ -930,8 +956,11 @@ class _MapScreenState extends State<MapScreen> {
     return Scaffold(
       resizeToAvoidBottomInset: false,
       appBar: AppBar(
+        // Bez odstępu mieści się nazwa z pełną datą.
+        titleSpacing: 0,
         title: Text(_trip.name),
         actions: [
+          OfflineButton(state: _state, city: city),
           IconButton(
             tooltip: s.editInterests,
             icon: const Icon(Icons.tune),
@@ -958,7 +987,7 @@ class _MapScreenState extends State<MapScreen> {
               Positioned.fill(
                 child: MapLibreMap(
                   key: ValueKey(dark),
-                  styleString: mapStyle(dark),
+                  styleString: _styles[dark] ??= _state.offline.style(city.id, dark: dark),
                   initialCameraPosition: CameraPosition(target: LatLng(city.lat - 0.03, city.lng), zoom: 11),
                   onMapCreated: (controller) {
                     _styleReady = false;
@@ -1020,6 +1049,9 @@ class _MapScreenState extends State<MapScreen> {
     final scheme = Theme.of(context).colorScheme;
     final onRoute = _tab == _Tab.route;
     final inMode = onRoute ? const <Place>[] : _inMode();
+    final plan = _state.planOf(_trip);
+    final collection = _tab == _Tab.places ? _collection : null;
+    final found = _tab == _Tab.places ? _state.visitedIn(_trip.cityId) : const <String>{};
     final present = {for (final p in inMode) _categoryId(p)};
     final places = _visible(inMode);
     if (_nearest && _me != null) {
@@ -1034,6 +1066,14 @@ class _MapScreenState extends State<MapScreen> {
         ..clear()
         ..addAll(rated)
         ..addAll(rest);
+    }
+    // Znalezione i odwiedzone schodzą na koniec, żeby na górze było to, co przed Tobą.
+    final done = collection != null ? found : _tab == _Tab.plan && !_hasDays ? _trip.visited : const <String>{};
+    if (done.isNotEmpty) {
+      final behind = [for (final p in places) if (done.contains(p.id)) p];
+      places
+        ..removeWhere((p) => done.contains(p.id))
+        ..addAll(behind);
     }
     return Material(
       color: scheme.surface,
@@ -1062,7 +1102,7 @@ class _MapScreenState extends State<MapScreen> {
                       showSelectedIcon: false,
                       segments: [
                         ButtonSegment(value: _Tab.places, label: Text(s.explore)),
-                        ButtonSegment(value: _Tab.plan, label: Text('${s.plan} (${_trip.plan.length})')),
+                        ButtonSegment(value: _Tab.plan, label: Text('${s.plan} (${plan.length})')),
                         ButtonSegment(value: _Tab.route, label: Text(s.route)),
                       ],
                       selected: {_tab},
@@ -1079,16 +1119,23 @@ class _MapScreenState extends State<MapScreen> {
               children: [
                 if (_tab == _Tab.plan && _hasDays)
                   _dayChips()
-                else if (_tab == _Tab.plan && _trip.plan.isNotEmpty)
+                else if (collection != null)
+                  CollectionHeader(
+                    collection: collection,
+                    visited: found,
+                    s: s,
+                    onClose: () => _showCollection(null),
+                  )
+                else if (_tab == _Tab.plan && plan.isNotEmpty)
                   Padding(
                     padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
                     child: Row(
                       children: [
                         Expanded(
-                          child: LinearProgressIndicator(value: _trip.visited.length / _trip.plan.length),
+                          child: LinearProgressIndicator(value: plan.where(_trip.visited.contains).length / plan.length),
                         ),
                         const SizedBox(width: 12),
-                        Text(s.visitedOf(_trip.visited.length, _trip.plan.length)),
+                        Text(s.visitedOf(plan.where(_trip.visited.contains).length, plan.length)),
                       ],
                     ),
                   ),
@@ -1135,7 +1182,7 @@ class _MapScreenState extends State<MapScreen> {
                             );
                           },
                         ),
-                      if (_tab == _Tab.plan && _trip.plan.isNotEmpty)
+                      if (_tab == _Tab.plan && plan.isNotEmpty)
                         Padding(
                           padding: const EdgeInsets.only(right: 8),
                           child: ActionChip(
@@ -1145,7 +1192,7 @@ class _MapScreenState extends State<MapScreen> {
                           ),
                         ),
                       FilterChip(
-                        avatar: const Icon(Icons.near_me_outlined, size: 18),
+                        avatar: Icon(Icons.near_me_outlined, size: 18, color: _nearest ? scheme.surface : null),
                         label: Text(s.nearest),
                         selected: _nearest,
                         showCheckmark: false,
@@ -1155,7 +1202,7 @@ class _MapScreenState extends State<MapScreen> {
                         Padding(
                           padding: const EdgeInsets.only(left: 8),
                           child: FilterChip(
-                            avatar: const Icon(Icons.star_outline, size: 18),
+                            avatar: Icon(Icons.star_outline, size: 18, color: _topRated ? scheme.surface : null),
                             label: Text(s.topRated),
                             selected: _topRated,
                             showCheckmark: false,
@@ -1166,11 +1213,21 @@ class _MapScreenState extends State<MapScreen> {
                           ),
                         ),
                       for (final c in _state.catalog.categories)
-                        if (present.contains(c.id))
+                        if (collection == null && present.contains(c.id))
                           Padding(
                             padding: const EdgeInsets.only(left: 8),
                             child: FilterChip(
-                              avatar: Icon(categoryIcon(c.id), size: 18, color: accent(c.color, Theme.of(context).brightness)),
+                              avatar: Icon(
+                                categoryIcon(c.id),
+                                size: 18,
+                                // Zaznaczony filtr ma odwrócone tło.
+                                color: accent(
+                                  c.color,
+                                  (_category == c.id) == (scheme.brightness == Brightness.dark)
+                                      ? Brightness.light
+                                      : Brightness.dark,
+                                ),
+                              ),
                               label: Text(c.name(_state.lang)),
                               selected: _category == c.id,
                               showCheckmark: false,
@@ -1207,14 +1264,23 @@ class _MapScreenState extends State<MapScreen> {
                 onAddAll: _addRouteToPlan,
               ),
             )
-          else if (_tab == _Tab.plan && !_hasDays && !_searching && _trip.plan.length > 2)
-            SliverToBoxAdapter(child: _splitCard()),
+          else if (_tab == _Tab.plan && !_hasDays && !_searching && plan.length > 2)
+            SliverToBoxAdapter(child: _splitCard())
+          else if (_tab == _Tab.places && collection == null && !_searching && _category == null && _collections.isNotEmpty)
+            SliverToBoxAdapter(
+              child: CollectionsStrip(
+                collections: _collections,
+                visited: found,
+                s: s,
+                onOpen: _showCollection,
+              ),
+            ),
           if (!onRoute && places.isEmpty && !(_tab == _Tab.plan && _hasDays))
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.all(24),
                 child: Text(
-                  _tab == _Tab.plan && _trip.plan.isEmpty ? s.emptyPlan : s.nothingFound,
+                  _tab == _Tab.plan && plan.isEmpty ? s.emptyPlan : s.nothingFound,
                   textAlign: TextAlign.center,
                 ),
               ),
@@ -1222,7 +1288,10 @@ class _MapScreenState extends State<MapScreen> {
           if (_tab == _Tab.plan && _hasDays)
             SliverList.list(children: _days(places, sorted: _nearest && _me != null || _topRated))
           else
-            SliverList.builder(itemCount: places.length, itemBuilder: (context, i) => _tile(places[i])),
+            SliverList.builder(
+              itemCount: places.length,
+              itemBuilder: (context, i) => _tile(places[i], found: collection == null ? null : found),
+            ),
           SliverPadding(
             padding: EdgeInsets.only(
               bottom: 24 + MediaQuery.paddingOf(context).bottom + MediaQuery.viewInsetsOf(context).bottom,
@@ -1255,7 +1324,7 @@ class _MapScreenState extends State<MapScreen> {
   /// Wybór dnia nad listą planu.
   Widget _dayChips() {
     final s = _state.s;
-    final loose = _trip.plan.any((id) => _trip.dayFor(id) == null);
+    final loose = _state.planOf(_trip).any((id) => _trip.dayFor(id) == null);
     Widget chip(int? day, String label) => Padding(
       padding: const EdgeInsets.only(left: 8),
       child: ChoiceChip(
@@ -1363,7 +1432,7 @@ class _MapScreenState extends State<MapScreen> {
           ),
         ),
       );
-      rows.addAll(order.map(_tile));
+      rows.addAll(order.map((p) => _tile(p)));
     }
     if (rows.isEmpty) {
       rows.add(
@@ -1376,12 +1445,13 @@ class _MapScreenState extends State<MapScreen> {
     return rows;
   }
 
-  Widget _tile(Place place) {
+  /// Miejsce na liście. W kolekcji, czyli z [found], zamiast zakładki ma przycisk odhaczania.
+  Widget _tile(Place place, {Set<String>? found}) {
     final s = _state.s;
-    final sub = _state.catalog.mainSub(place, _trip.subs);
+    final sub = _state.catalog.mainSub(place, {if (found != null && place.subs.contains(dwarfSub)) dwarfSub else ..._trip.subs});
     final category = _state.catalog.categoryOf(sub);
     final planned = _trip.plan.contains(place.id);
-    final visited = _trip.visited.contains(place.id);
+    final visited = (found ?? _trip.visited).contains(place.id);
     final distance = _distance(place);
     final rating = _state.rating(place.id);
     final theme = Theme.of(context);
@@ -1442,7 +1512,7 @@ class _MapScreenState extends State<MapScreen> {
                 ],
               ),
             ),
-            if (planned && _hasDays)
+            if (found == null && planned && _hasDays)
               IconButton(
                 tooltip: s.moveDay,
                 visualDensity: VisualDensity.compact,
@@ -1450,14 +1520,24 @@ class _MapScreenState extends State<MapScreen> {
                 icon: const Icon(Icons.today_outlined),
                 onPressed: () => changeDay(context, state: _state, trip: _trip, place: place),
               ),
-            IconButton(
-              tooltip: planned ? s.inPlan : s.addToPlan,
-              isSelected: planned,
-              color: planned ? theme.colorScheme.primary : muted,
-              icon: const Icon(Icons.bookmark_add_outlined),
-              selectedIcon: Icon(Icons.bookmark, color: theme.colorScheme.primary),
-              onPressed: () => _state.togglePlan(_trip, place),
-            ),
+            if (found != null)
+              IconButton(
+                tooltip: visited ? s.visited : s.foundIt,
+                isSelected: visited,
+                color: muted,
+                icon: const Icon(Icons.check_circle_outline),
+                selectedIcon: Icon(Icons.check_circle, color: accent(visitedColor, theme.brightness)),
+                onPressed: () => _state.toggleFound(_trip, place),
+              )
+            else
+              IconButton(
+                tooltip: planned ? s.inPlan : s.addToPlan,
+                isSelected: planned,
+                color: planned ? theme.colorScheme.primary : muted,
+                icon: const Icon(Icons.bookmark_add_outlined),
+                selectedIcon: Icon(Icons.bookmark, color: theme.colorScheme.primary),
+                onPressed: () => _state.togglePlan(_trip, place),
+              ),
           ],
         ),
       ),

@@ -17,6 +17,8 @@ def patch(xml):
         line = f'<uses-permission android:name="android.permission.{p}"/>'
         if f"android.permission.{p}\"" not in xml:
             xml = xml.replace("    <application", f"    {line}\n    <application", 1)
+    if "networkSecurityConfig" not in xml:
+        xml = xml.replace("    <application\n", "    <application\n        android:networkSecurityConfig=\"@xml/network_security_config\"\n", 1)
     return xml.replace('android:label="tropy"', 'android:label="Tropy"')
 
 

@@ -52,6 +52,8 @@ flutter run --dart-define-from-file=supabase/public.json
 | `lib/backend.dart` | Połączenie z Supabase |
 | `supabase/` | Baza: tabele, zasady i ich testy |
 | `lib/day_planner.dart` | Rozkładanie planu na dni |
+| `lib/offline.dart` | Miasta pobrane na wyjazd: mapa i zdjęcia bez internetu |
+| `lib/collections.dart` | Kolekcje do odhaczania, np. wrocławskie krasnale |
 | `lib/opening_hours.dart` | Czytanie godzin otwarcia z OpenStreetMap |
 
 ### Nowe miasto
@@ -81,6 +83,18 @@ Serwerem jest Supabase. Adres i **klucz publiczny** są w `supabase/public.json`
 - Telefon jest źródłem prawdy. Zmiany w podróży mają znacznik czasu i łączą się miejsce po miejscu, więc dwie osoby mogą planować naraz.
 - Nowe zmiany w bazie dopisuj jako kolejny plik w `supabase/migrations`, nie w istniejącym.
 - `supabase start && supabase test db` sprawdza zasady na własnym komputerze (potrzebny Docker). To samo robi zadanie **Testy bazy**.
+
+### Miasto bez internetu
+
+Miejsca, opisy i plan są w aplikacji zawsze. `lib/offline.dart` dokłada do nich mapę (kafelki OpenFreeMap do przybliżenia 14, w jasnym i ciemnym stylu) oraz zdjęcia polecanych miejsc i planu. Trzy rzeczy, o których warto pamiętać:
+
+- **Stałe adresy kafelków.** Styl OpenFreeMap odwołuje się do aktualnej wersji mapy, która zmienia się co tydzień. Zapisujemy więc własną kopię stylu z wpisaną wersją. Biblioteka map przyjmuje przy pobieraniu tylko adres http, dlatego aplikacja przez chwilę podaje styl sama, pod adresem 127.0.0.1 (wyjątek w `network_security_config.xml`).
+- **Limit 50 MB.** Tyle OpenFreeMap dopuszcza w jednym pobraniu. Rozmiary są w `OFFLINE_MB`, a dla miast, które się nie mieszczą, `OFFLINE_DETAIL` wyznacza środek z dokładną mapą.
+- **Nowe miasto** musi mieć wpis w `OFFLINE_MB` (`tools/build_taxonomy.py`).
+
+### Kolekcje
+
+Kolekcja pojawia się sama, gdy miasto ma dość pasujących miejsc (`lib/collections.dart`). Znalezione miejsca są wspólne dla wszystkich podróży do miasta. Krasnale pochodzą z OpenStreetMap (`artwork_type=dwarf`).
 
 ### Plan z podziałem na dni
 

@@ -18,7 +18,14 @@
    139.92
   ],
   "tagPl": "Neon, ramen i anime na każdym rogu",
-  "tagEn": "Neon, ramen and anime on every corner"
+  "tagEn": "Neon, ramen and anime on every corner",
+  "mb": 52,
+  "detail": [
+   35.6,
+   139.64,
+   35.78,
+   139.84
+  ]
  },
  {
   "id": "kyoto",
@@ -39,7 +46,8 @@
    135.84
   ],
   "tagPl": "Tysiąc świątyń i bambusowe lasy",
-  "tagEn": "A thousand temples and bamboo groves"
+  "tagEn": "A thousand temples and bamboo groves",
+  "mb": 30
  },
  {
   "id": "seoul",
@@ -60,7 +68,8 @@
    127.18
   ],
   "tagPl": "Pałace, targi nocne i K-pop",
-  "tagEn": "Palaces, night markets and K-pop"
+  "tagEn": "Palaces, night markets and K-pop",
+  "mb": 45
  },
  {
   "id": "paris",
@@ -81,7 +90,8 @@
    2.47
   ],
   "tagPl": "Croissanty, bulwary i kino",
-  "tagEn": "Croissants, boulevards and cinema"
+  "tagEn": "Croissants, boulevards and cinema",
+  "mb": 43
  },
  {
   "id": "osaka",
@@ -102,7 +112,8 @@
    135.6
   ],
   "tagPl": "Neony nad kanałem i najlepsze jedzenie uliczne",
-  "tagEn": "Canal-side neon and the best street food"
+  "tagEn": "Canal-side neon and the best street food",
+  "mb": 42
  },
  {
   "id": "fukuoka",
@@ -123,7 +134,8 @@
    130.56
   ],
   "tagPl": "Stolica ramenu, budki yatai i plaże",
-  "tagEn": "Ramen capital, yatai stalls and beaches"
+  "tagEn": "Ramen capital, yatai stalls and beaches",
+  "mb": 26
  },
  {
   "id": "busan",
@@ -144,7 +156,8 @@
    129.25
   ],
   "tagPl": "Plaże, targi rybne i świątynia nad morzem",
-  "tagEn": "Beaches, fish markets and a temple by the sea"
+  "tagEn": "Beaches, fish markets and a temple by the sea",
+  "mb": 22
  },
  {
   "id": "incheon",
@@ -165,7 +178,8 @@
    126.76
   ],
   "tagPl": "Stary port, Chinatown i miasto przyszłości",
-  "tagEn": "Old port, Chinatown and a city of the future"
+  "tagEn": "Old port, Chinatown and a city of the future",
+  "mb": 19
  },
  {
   "id": "beijing",
@@ -186,7 +200,8 @@
    116.52
   ],
   "tagPl": "Cesarskie pałace, hutongi i Wielki Mur",
-  "tagEn": "Imperial palaces, hutongs and the Great Wall"
+  "tagEn": "Imperial palaces, hutongs and the Great Wall",
+  "mb": 24
  },
  {
   "id": "shanghai",
@@ -207,7 +222,8 @@
    121.68
   ],
   "tagPl": "Art déco, wieżowce i pierożki z bulionem",
-  "tagEn": "Art deco, skyscrapers and soup dumplings"
+  "tagEn": "Art deco, skyscrapers and soup dumplings",
+  "mb": 23
  },
  {
   "id": "warsaw",
@@ -228,6 +244,51 @@
    21.15
   ],
   "tagPl": "Odbudowana Starówka, Chopin i bulwary nad Wisłą",
-  "tagEn": "A rebuilt Old Town, Chopin and Vistula boulevards"
+  "tagEn": "A rebuilt Old Town, Chopin and Vistula boulevards",
+  "mb": 38
+ },
+ {
+  "id": "wroclaw",
+  "pl": "Wrocław",
+  "en": "Wrocław",
+  "native": "Wrocław",
+  "countryPl": "Polska",
+  "countryEn": "Poland",
+  "color": "#E67700",
+  "center": [
+   51.11,
+   17.034
+  ],
+  "bbox": [
+   51.04,
+   16.9,
+   51.19,
+   17.17
+  ],
+  "tagPl": "Krasnale, wyspy i sto mostów nad Odrą",
+  "tagEn": "Dwarfs, islands and a hundred bridges over the Oder",
+  "mb": 26
+ },
+ {
+  "id": "madrid",
+  "pl": "Madryt",
+  "en": "Madrid",
+  "native": "Madrid",
+  "countryPl": "Hiszpania",
+  "countryEn": "Spain",
+  "color": "#C92A2A",
+  "center": [
+   40.417,
+   -3.7
+  ],
+  "bbox": [
+   40.36,
+   -3.8,
+   40.52,
+   -3.57
+  ],
+  "tagPl": "Wielkie muzea, tapas i zachody słońca",
+  "tagEn": "Great museums, tapas and sunsets",
+  "mb": 32
  }
 ]

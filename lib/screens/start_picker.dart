@@ -137,7 +137,10 @@ class _StartPickerState extends State<StartPicker> {
                 children: [
                   Positioned.fill(
                     child: MapLibreMap(
-                      styleString: mapStyle(Theme.of(context).brightness == Brightness.dark),
+                      styleString: widget.state.offline.style(
+                        widget.city.id,
+                        dark: Theme.of(context).brightness == Brightness.dark,
+                      ),
                       initialCameraPosition: CameraPosition(target: _at, zoom: widget.initial == null ? 12 : 15),
                       onMapCreated: (controller) => _map = controller,
                       trackCameraPosition: true,

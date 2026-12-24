@@ -15,19 +15,22 @@ class PhotoImage extends ImageProvider<PhotoImage> {
   final String path;
 
   static final _http = HttpClient()
-    ..userAgent = 'Tropy/0.8 (Android; +https://github.com/SeborExe/Tropy)'
+    ..userAgent = 'Tropy/0.9 (Android; +https://github.com/SeborExe/Tropy)'
     ..maxConnectionsPerHost = 4
     ..connectionTimeout = const Duration(seconds: 12);
+
+  /// Foldery ze zdjęciami miast pobranych na wyjazd. System ich nie czyści.
+  static final Map<String, Directory> saved = {};
 
   static Directory get _folder => Directory('${Directory.systemTemp.path}/photos');
 
   /// Prosty skrót nazwy: ścieżki z Commons bywają dłuższe niż nazwa pliku w Androidzie.
-  static File _file(String path) {
+  static File _file(String path, [Directory? folder]) {
     var hash = 0xcbf29ce484222325;
     for (final unit in path.codeUnits) {
       hash = (hash ^ unit) * 0x100000001b3;
     }
-    return File('${_folder.path}/${hash.toUnsigned(63).toRadixString(16)}_${path.length}');
+    return File('${(folder ?? _folder).path}/${hash.toUnsigned(63).toRadixString(16)}_${path.length}');
   }
 
   @override
@@ -50,25 +53,52 @@ class PhotoImage extends ImageProvider<PhotoImage> {
   static Future<Uint8List> _bytes(String path) async {
     final file = _file(path);
     if (await file.exists()) return file.readAsBytes();
-    // Miniatury są na osobnym serwerze niż oryginały.
-    final host = path.startsWith('thumb/') ? 'thumb' : 'upload';
-    final url = path.startsWith('http') ? path : 'https://$host.wikimedia.org/wikipedia/commons/$path';
-    final request = await _http.getUrl(Uri.parse(url));
-    final response = await request.close().timeout(const Duration(seconds: 20));
-    if (response.statusCode != 200) {
-      await response.drain<void>();
-      throw HttpException('Zdjęcie: ${response.statusCode}');
+    for (final folder in saved.values.toList()) {
+      final kept = _file(path, folder);
+      if (await kept.exists()) return kept.readAsBytes();
     }
-    final bytes = await consolidateHttpClientResponseBytes(response);
+    final bytes = await download(_url(path));
     try {
-      await _folder.create(recursive: true);
-      final part = File('${file.path}.part');
-      await part.writeAsBytes(bytes);
-      await part.rename(file.path);
+      await _write(file, bytes);
     } on FileSystemException catch (e) {
       debugPrint('Zapis zdjęcia: $e');
     }
     return bytes;
+  }
+
+  static Uri _url(String path) {
+    if (path.startsWith('http')) return Uri.parse(path);
+    // Miniatury są na osobnym serwerze niż oryginały.
+    final host = path.startsWith('thumb/') ? 'thumb' : 'upload';
+    return Uri.parse('https://$host.wikimedia.org/wikipedia/commons/$path');
+  }
+
+  static Future<Uint8List> download(Uri url) async {
+    final request = await _http.getUrl(url);
+    final response = await request.close().timeout(const Duration(seconds: 20));
+    if (response.statusCode != 200) {
+      await response.drain<void>();
+      throw HttpException('Odpowiedź ${response.statusCode}', uri: url);
+    }
+    return consolidateHttpClientResponseBytes(response).timeout(const Duration(seconds: 60));
+  }
+
+  /// Zapis przez plik tymczasowy: przerwany nie zostawia uszkodzonego zdjęcia.
+  static Future<void> _write(File file, Uint8List bytes) async {
+    await file.parent.create(recursive: true);
+    final part = File('${file.path}.part');
+    await part.writeAsBytes(bytes);
+    await part.rename(file.path);
+  }
+
+  /// Zapisuje zdjęcie na stałe w [folder] i podaje jego rozmiar.
+  static Future<int> keep(String path, Directory folder) async {
+    final target = _file(path, folder);
+    if (await target.exists()) return target.length();
+    final cached = _file(path);
+    final bytes = await cached.exists() ? await cached.readAsBytes() : await download(_url(path));
+    await _write(target, bytes);
+    return bytes.length;
   }
 
   /// Usuwa najstarsze zdjęcia, gdy zajmują za dużo miejsca.

@@ -57,6 +57,25 @@ class PlaceCategory {
   String name(String lang) => lang == 'pl' ? pl : en;
 }
 
+/// Podkategoria figurek do odnajdywania. Znalezione nie zaśmiecają planu.
+const dwarfSub = 'dwarf';
+
+/// Prostokąt na mapie, w stopniach.
+class CityBox {
+  const CityBox(this.south, this.west, this.north, this.east);
+
+  static CityBox? tryParse(Object? json) {
+    if (json is! List) return null;
+    final v = [for (final n in json.cast<num>()) n.toDouble()];
+    return CityBox(v[0], v[1], v[2], v[3]);
+  }
+
+  final double south;
+  final double west;
+  final double north;
+  final double east;
+}
+
 class City {
   const City({
     required this.id,
@@ -70,6 +89,9 @@ class City {
     required this.lng,
     required this.tagPl,
     required this.tagEn,
+    required this.box,
+    required this.megabytes,
+    this.detail,
   });
 
   factory City.fromJson(Map<String, dynamic> json) {
@@ -86,6 +108,9 @@ class City {
       lng: center[1].toDouble(),
       tagPl: json['tagPl'] as String,
       tagEn: json['tagEn'] as String,
+      box: CityBox.tryParse(json['bbox'])!,
+      detail: CityBox.tryParse(json['detail']),
+      megabytes: json['mb'] as int,
     );
   }
 
@@ -100,6 +125,13 @@ class City {
   final double lng;
   final String tagPl;
   final String tagEn;
+
+  /// Granice miasta i, w największych miastach, mniejszy obszar z dokładną mapą offline.
+  final CityBox box;
+  final CityBox? detail;
+
+  /// Orientacyjny rozmiar mapy offline.
+  final int megabytes;
 
   String name(String lang) => lang == 'pl' ? pl : en;
   String country(String lang) => lang == 'pl' ? countryPl : countryEn;

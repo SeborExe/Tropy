@@ -21,7 +21,7 @@ COMMONS = "https://commons.wikimedia.org/w/api.php"
 # Miniatury sa na osobnym serwerze niz oryginaly. W danych jest tylko sciezka po /wikipedia/commons/.
 THUMBS = "https://thumb.wikimedia.org/wikipedia/commons/"
 ORIGINALS = "https://upload.wikimedia.org/wikipedia/commons/"
-LANGS = {"Japan": "ja", "South Korea": "ko", "China": "zh", "France": "fr", "Poland": "pl"}
+LANGS = {"Japan": "ja", "South Korea": "ko", "China": "zh", "France": "fr", "Poland": "pl", "Spain": "es"}
 # Szukanie po nazwie lubi trafiac na stacje metra nazwane od miejsca.
 STATIONS = {"Q928830", "Q55488", "Q22808403", "Q55678", "Q2175765", "Q4663385", "Q22808404", "Q1793804"}
 # Reczne miejsca, ktorych zdjecie jest mylace: mapa, archiwalne wnetrze fabryki, przystanek.

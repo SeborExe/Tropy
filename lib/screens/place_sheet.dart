@@ -87,7 +87,7 @@ class PlaceDetails extends StatelessWidget {
           ],
           Row(
             children: [
-              Icon(categoryIcon(category.id), color: accent(category.color, Theme.of(context).brightness), size: 20),
+              Icon(placeIcon(place, category.id), color: accent(category.color, Theme.of(context).brightness), size: 20),
               const SizedBox(width: 8),
               Expanded(
                 child: Text(

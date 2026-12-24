@@ -7,11 +7,13 @@ import 'backend.dart';
 import 'catalog.dart';
 import 'cloud.dart';
 import 'models.dart';
+import 'offline.dart';
 import 'strings.dart';
 
 /// Język i podróże użytkownika, zapisywane w telefonie.
 class AppState extends ChangeNotifier {
-  AppState(this.catalog, this._prefs, [Backend? backend]) {
+  AppState(this.catalog, this._prefs, [Backend? backend, OfflineCities? offline])
+    : offline = offline ?? OfflineCities() {
     final saved = _prefs.getString('lang');
     final device = PlatformDispatcher.instance.locale.languageCode;
     lang = saved ?? (device == 'pl' ? 'pl' : 'en');
@@ -50,6 +52,9 @@ class AppState extends ChangeNotifier {
   final Set<String> interests = {};
 
   late final Cloud cloud;
+
+  /// Miasta zapisane w telefonie.
+  final OfflineCities offline;
 
   /// Podróże usunięte w telefonie, o których serwer jeszcze nie wie (identyfikator i czas).
   final Map<String, int> leaving = {};
@@ -150,6 +155,31 @@ class AppState extends ChangeNotifier {
     _save();
   }
 
+  /// Miejsca odwiedzone w mieście, ze wszystkich podróży.
+  Set<String> visitedIn(String cityId) => {
+    for (final trip in trips)
+      if (trip.cityId == cityId) ...trip.visited,
+  };
+
+  /// Plan do pokazania. Znalezione krasnale liczą się w kolekcji, a tu tylko by przeszkadzały.
+  List<String> planOf(Trip trip) => [
+    for (final id in trip.plan)
+      if (!trip.visited.contains(id) || !(catalog.place(id)?.subs.contains(dwarfSub) ?? false)) id,
+  ];
+
+  /// Zdjęcia, które warto mieć bez internetu: polecane miejsca i plany podróży do tego miasta.
+  List<String> photosFor(String cityId) => [
+    for (final place in {
+      for (final trip in trips)
+        if (trip.cityId == cityId)
+          for (final id in planOf(trip))
+            if (catalog.place(id) case final Place p) p,
+      for (final p in catalog.placesIn(cityId))
+        if (p.curated) p,
+    })
+      if (place.photo case final photo?) ...{photo.small, photo.path},
+  ];
+
   void restoreTrip(Trip trip, int index) {
     // Gdy serwer już usunął podróż, wraca jako nowa.
     if (leaving.remove(trip.uid) == null && trip.synced) trip.detach();
@@ -173,9 +203,22 @@ class AppState extends ChangeNotifier {
     if (!trip.visited.remove(place.id)) {
       trip.visited.add(place.id);
       trip.plan.add(place.id);
+    } else if (place.subs.contains(dwarfSub)) {
+      trip.plan.remove(place.id);
     }
     trip.stamp(place.id);
     touch(trip);
+  }
+
+  /// Odhacza miejsce w kolekcji. Kolekcja jest wspólna dla podróży do miasta, więc cofnięcie też.
+  void toggleFound(Trip trip, Place place) {
+    final been = [
+      for (final t in trips)
+        if (t.cityId == trip.cityId && t.visited.contains(place.id)) t,
+    ];
+    for (final t in been.isEmpty ? [trip] : been) {
+      toggleVisited(t, place);
+    }
   }
 
   void rename(Trip trip, String name) {

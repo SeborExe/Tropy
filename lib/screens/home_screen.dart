@@ -340,10 +340,10 @@ class _BigTrip extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
                   ),
-                  if (trip.plan.isNotEmpty) ...[
+                  if (state.planOf(trip) case final plan when plan.isNotEmpty) ...[
                     const SizedBox(height: 12),
                     LinearProgressIndicator(
-                      value: trip.visited.length / trip.plan.length,
+                      value: plan.where(trip.visited.contains).length / plan.length,
                       color: Colors.white,
                       backgroundColor: const Color(0x59FFFFFF),
                     ),
@@ -413,8 +413,8 @@ class _SmallTrip extends StatelessWidget {
 String _summary(AppState state, Trip trip) => [
   if (trip.dateOf(1) case final DateTime first when trip.dayCount > 0)
     state.s.dateRange(first, trip.dateOf(trip.dayCount)!),
-  if (trip.plan.isNotEmpty)
-    state.s.visitedOf(trip.visited.length, trip.plan.length)
+  if (state.planOf(trip) case final plan when plan.isNotEmpty)
+    state.s.visitedOf(plan.where(trip.visited.contains).length, plan.length)
   else if (trip.route case final route? when route.stops.isNotEmpty)
     '${state.s.route}: ${state.s.places(route.stops.length)}'
   else
