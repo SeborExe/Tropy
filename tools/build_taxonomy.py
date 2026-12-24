@@ -39,6 +39,7 @@ CATS = [
         ("asian", "Reszta Azji", "Rest of Asia", cuisine("thai|vietnamese|asian|indonesian|malaysian|taiwanese|filipino|indian|nepalese|curry")),
         ("polish", "Kuchnia polska", "Polish", cuisine("polish|pierogi") + [{"amenity": EAT, "name": "~([Bb]ar [Mm]leczny|[Pp]ierog)"}]),
         ("bistro", "Bistro i kuchnia francuska", "Bistros & French", cuisine("french|bistro|brasserie|crepe")),
+        ("spanish", "Tapas i kuchnia hiszpańska", "Tapas & Spanish", cuisine("spanish|tapas|paella|spanish_tapas")),
         ("italian", "Pizza i włoska", "Pizza & Italian", cuisine("pizza|italian|pasta")),
         ("burger", "Burgery i amerykańska", "Burgers & American", cuisine("burger|american|steak_house")),
         ("middle", "Bliski Wschód i Afryka", "Middle East & Africa", cuisine("lebanese|turkish|kebab|falafel|moroccan|african|ethiopian|middle_eastern|syrian|persian")),
@@ -50,7 +51,7 @@ CATS = [
     ]),
     ("cafe", "Kawiarnie i słodycze", "Cafés & sweets", "#9C5A2E", [
         ("coffee", "Kawiarnie", "Coffee shops", [{"amenity": "cafe"}]),
-        ("sweet", "Cukiernie i słodycze", "Pastry & sweets", [{"shop": ["pastry", "confectionery", "chocolate"]}, {"amenity": ["cafe", "restaurant"], "cuisine": "~(cake|dessert|donut|pancake|waffle)"}]),
+        ("sweet", "Cukiernie i słodycze", "Pastry & sweets", [{"shop": ["pastry", "confectionery", "chocolate"]}, {"amenity": ["cafe", "restaurant"], "cuisine": "~(cake|dessert|donut|pancake|waffle|churro)"}]),
         ("icecream", "Lody", "Ice cream", [{"amenity": "ice_cream"}, {"shop": "ice_cream"}]),
         ("tea", "Herbaciarnie", "Tea houses", [{"shop": "tea"}, {"amenity": "cafe", "cuisine": "~(tea|bubble_tea)"}]),
         ("themed", "Kawiarnie z motywem", "Themed cafés", [{"amenity": "cafe", "name": "~(メイド|[Mm]aid|猫カフェ|[Cc]at [Cc]afe|キャラクター|고양이)"}]),
@@ -82,6 +83,8 @@ CATS = [
         ("faith", "Meczety, synagogi i inne", "Mosques, synagogues & more", [{"amenity": "place_of_worship", "religion": ["muslim", "jewish", "hindu", "sikh", "confucian", "taoist"]}], W),
         ("palace", "Pałace i zamki", "Palaces & castles", [{"historic": ["castle", "palace", "manor", "city_gate"]}], W),
         ("monument", "Pomniki i zabytki", "Monuments & heritage", [{"historic": ["monument", "memorial", "ruins", "archaeological_site", "tomb"]}], W),
+        # Tylko Wrocław. Reguła z nazwy, bo krasnale nie mają haseł w Wikidanych.
+        ("dwarf", "Wrocławskie krasnale", "Wrocław dwarfs", [{"tourism": "artwork", "name": "~([Kk]rasnal|[Kk]rasno|[Dd]warf)"}]),
         ("cemetery", "Słynne cmentarze", "Famous cemeteries", [{"landuse": "cemetery"}, {"amenity": "grave_yard"}], W),
     ]),
     ("culture", "Muzea i kultura", "Museums & culture", "#B0457B", [
@@ -126,7 +129,7 @@ CATS = [
 MINUTES = {"food": 50, "cafe": 35, "pop": 40, "views": 30, "famous": 35, "culture": 75, "nature": 45, "fun": 90,
            "night": 75, "shop": 30}
 MINUTES_SUB = {"michelin": 120, "street": 45, "bakery": 10, "icecream": 15, "themed": 50, "pokemon": 30, "film": 15,
-               "bridge": 10, "peak": 60, "palace": 75, "monument": 15, "cemetery": 30, "gallery": 45, "art": 10,
+               "bridge": 10, "peak": 60, "palace": 75, "monument": 15, "dwarf": 5, "cemetery": 30, "gallery": 45, "art": 10,
                "theatre": 120, "cinema": 120, "library": 20, "animals": 120, "themepark": 240, "mall": 60,
                "escape": 75, "stadium": 30}
 
@@ -154,6 +157,10 @@ CITIES = [
      "Art déco, wieżowce i pierożki z bulionem", "Art deco, skyscrapers and soup dumplings"),
     ("warsaw", "Warszawa", "Warsaw", "Warszawa", "Polska", "Poland", "#A61E4D", (52.232, 21.012), (52.13, 20.90, 52.32, 21.15),
      "Odbudowana Starówka, Chopin i bulwary nad Wisłą", "A rebuilt Old Town, Chopin and Vistula boulevards"),
+    ("wroclaw", "Wrocław", "Wrocław", "Wrocław", "Polska", "Poland", "#E67700", (51.110, 17.034), (51.04, 16.90, 51.19, 17.17),
+     "Krasnale, wyspy i sto mostów nad Odrą", "Dwarfs, islands and a hundred bridges over the Oder"),
+    ("madrid", "Madryt", "Madrid", "Madrid", "Hiszpania", "Spain", "#C92A2A", (40.417, -3.700), (40.36, -3.80, 40.52, -3.57),
+     "Wielkie muzea, tapas i zachody słońca", "Great museums, tapas and sunsets"),
 ]
 
 

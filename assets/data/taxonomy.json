@@ -185,6 +185,21 @@
     "min": 50
    },
    {
+    "id": "spanish",
+    "pl": "Tapas i kuchnia hiszpańska",
+    "en": "Tapas & Spanish",
+    "osm": [
+     {
+      "amenity": [
+       "restaurant",
+       "fast_food"
+      ],
+      "cuisine": "~(^|;) ?(spanish|tapas|paella|spanish_tapas)( ?;|$)"
+     }
+    ],
+    "min": 50
+   },
+   {
     "id": "italian",
     "pl": "Pizza i włoska",
     "en": "Pizza & Italian",
@@ -326,7 +341,7 @@
        "cafe",
        "restaurant"
       ],
-      "cuisine": "~(cake|dessert|donut|pancake|waffle)"
+      "cuisine": "~(cake|dessert|donut|pancake|waffle|churro)"
      }
     ],
     "min": 35
@@ -719,6 +734,18 @@
     ],
     "min": 15,
     "need": "wikidata"
+   },
+   {
+    "id": "dwarf",
+    "pl": "Wrocławskie krasnale",
+    "en": "Wrocław dwarfs",
+    "osm": [
+     {
+      "tourism": "artwork",
+      "name": "~([Kk]rasnal|[Kk]rasno|[Dd]warf)"
+     }
+    ],
+    "min": 5
    },
    {
     "id": "cemetery",

@@ -229,5 +229,47 @@
   ],
   "tagPl": "Odbudowana Starówka, Chopin i bulwary nad Wisłą",
   "tagEn": "A rebuilt Old Town, Chopin and Vistula boulevards"
+ },
+ {
+  "id": "wroclaw",
+  "pl": "Wrocław",
+  "en": "Wrocław",
+  "native": "Wrocław",
+  "countryPl": "Polska",
+  "countryEn": "Poland",
+  "color": "#E67700",
+  "center": [
+   51.11,
+   17.034
+  ],
+  "bbox": [
+   51.04,
+   16.9,
+   51.19,
+   17.17
+  ],
+  "tagPl": "Krasnale, wyspy i sto mostów nad Odrą",
+  "tagEn": "Dwarfs, islands and a hundred bridges over the Oder"
+ },
+ {
+  "id": "madrid",
+  "pl": "Madryt",
+  "en": "Madrid",
+  "native": "Madrid",
+  "countryPl": "Hiszpania",
+  "countryEn": "Spain",
+  "color": "#C92A2A",
+  "center": [
+   40.417,
+   -3.7
+  ],
+  "bbox": [
+   40.36,
+   -3.8,
+   40.52,
+   -3.57
+  ],
+  "tagPl": "Wielkie muzea, tapas i zachody słońca",
+  "tagEn": "Great museums, tapas and sunsets"
  }
 ]
