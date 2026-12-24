@@ -163,9 +163,9 @@ CITIES = [
      "Wielkie muzea, tapas i zachody słońca", "Great museums, tapas and sunsets"),
 ]
 
-# Rozmiar mapy offline w MB: kafelki do przyblizenia 14 (zmierzone na probce) i ok. 4 MB napisow.
-OFFLINE_MB = {"tokyo": 45, "kyoto": 20, "seoul": 35, "paris": 33, "osaka": 32, "fukuoka": 16, "busan": 12, "incheon": 9,
-              "beijing": 14, "shanghai": 13, "warsaw": 28, "wroclaw": 16, "madrid": 22}
+# Rozmiar mapy offline w MB: kafelki do przyblizenia 14 (zmierzone na probce) i ok. 14 MB napisow, ikon i zdjec.
+OFFLINE_MB = {"tokyo": 52, "kyoto": 30, "seoul": 45, "paris": 43, "osaka": 42, "fukuoka": 26, "busan": 22, "incheon": 19,
+              "beijing": 24, "shanghai": 23, "warsaw": 38, "wroclaw": 26, "madrid": 32}
 # OpenFreeMap pozwala na 50 MB w jednym pobraniu. Gdzie calosc sie nie miesci, dokladna mapa jest tylko w srodku.
 OFFLINE_DETAIL = {"tokyo": (35.60, 139.64, 35.78, 139.84)}
 

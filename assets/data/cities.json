@@ -19,7 +19,7 @@
   ],
   "tagPl": "Neon, ramen i anime na każdym rogu",
   "tagEn": "Neon, ramen and anime on every corner",
-  "mb": 45,
+  "mb": 52,
   "detail": [
    35.6,
    139.64,
@@ -47,7 +47,7 @@
   ],
   "tagPl": "Tysiąc świątyń i bambusowe lasy",
   "tagEn": "A thousand temples and bamboo groves",
-  "mb": 20
+  "mb": 30
  },
  {
   "id": "seoul",
@@ -69,7 +69,7 @@
   ],
   "tagPl": "Pałace, targi nocne i K-pop",
   "tagEn": "Palaces, night markets and K-pop",
-  "mb": 35
+  "mb": 45
  },
  {
   "id": "paris",
@@ -91,7 +91,7 @@
   ],
   "tagPl": "Croissanty, bulwary i kino",
   "tagEn": "Croissants, boulevards and cinema",
-  "mb": 33
+  "mb": 43
  },
  {
   "id": "osaka",
@@ -113,7 +113,7 @@
   ],
   "tagPl": "Neony nad kanałem i najlepsze jedzenie uliczne",
   "tagEn": "Canal-side neon and the best street food",
-  "mb": 32
+  "mb": 42
  },
  {
   "id": "fukuoka",
@@ -135,7 +135,7 @@
   ],
   "tagPl": "Stolica ramenu, budki yatai i plaże",
   "tagEn": "Ramen capital, yatai stalls and beaches",
-  "mb": 16
+  "mb": 26
  },
  {
   "id": "busan",
@@ -157,7 +157,7 @@
   ],
   "tagPl": "Plaże, targi rybne i świątynia nad morzem",
   "tagEn": "Beaches, fish markets and a temple by the sea",
-  "mb": 12
+  "mb": 22
  },
  {
   "id": "incheon",
@@ -179,7 +179,7 @@
   ],
   "tagPl": "Stary port, Chinatown i miasto przyszłości",
   "tagEn": "Old port, Chinatown and a city of the future",
-  "mb": 9
+  "mb": 19
  },
  {
   "id": "beijing",
@@ -201,7 +201,7 @@
   ],
   "tagPl": "Cesarskie pałace, hutongi i Wielki Mur",
   "tagEn": "Imperial palaces, hutongs and the Great Wall",
-  "mb": 14
+  "mb": 24
  },
  {
   "id": "shanghai",
@@ -223,7 +223,7 @@
   ],
   "tagPl": "Art déco, wieżowce i pierożki z bulionem",
   "tagEn": "Art deco, skyscrapers and soup dumplings",
-  "mb": 13
+  "mb": 23
  },
  {
   "id": "warsaw",
@@ -245,7 +245,7 @@
   ],
   "tagPl": "Odbudowana Starówka, Chopin i bulwary nad Wisłą",
   "tagEn": "A rebuilt Old Town, Chopin and Vistula boulevards",
-  "mb": 28
+  "mb": 38
  },
  {
   "id": "wroclaw",
@@ -267,7 +267,7 @@
   ],
   "tagPl": "Krasnale, wyspy i sto mostów nad Odrą",
   "tagEn": "Dwarfs, islands and a hundred bridges over the Oder",
-  "mb": 16
+  "mb": 26
  },
  {
   "id": "madrid",
@@ -289,6 +289,6 @@
   ],
   "tagPl": "Wielkie muzea, tapas i zachody słońca",
   "tagEn": "Great museums, tapas and sunsets",
-  "mb": 22
+  "mb": 32
  }
 ]

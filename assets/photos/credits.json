@@ -24,6 +24,11 @@
   "img": "thumb/a/ae/Kiyomizu-dera%2C_Kyoto%2C_November_2016_-02.jpg/960px-Kiyomizu-dera%2C_Kyoto%2C_November_2016_-02.jpg",
   "lic": "CC BY-SA 4.0"
  },
+ "madrid": {
+  "by": "Felipe Gabaldón from Spain",
+  "img": "thumb/4/4f/Gran_V%C3%ADa_%28Madrid%29_42.jpg/960px-Gran_V%C3%ADa_%28Madrid%29_42.jpg",
+  "lic": "CC BY 2.0"
+ },
  "osaka": {
   "by": "Kang-min Liu",
   "img": "thumb/7/7e/%E5%8A%9B%E3%82%92%E5%90%88%E3%82%8F%E3%81%9B%E3%82%88%E3%81%86%E6%97%A5%E6%9C%AC_2014_%E5%A4%A7%E9%98%AA_%2812206068196%29.jpg/960px-%E5%8A%9B%E3%82%92%E5%90%88%E3%82%8F%E3%81%9B%E3%82%88%E3%81%86%E6%97%A5%E6%9C%AC_2014_%E5%A4%A7%E9%98%AA_%2812206068196%29.jpg",
@@ -53,5 +58,10 @@
   "by": "Adrian Grycuk",
   "img": "thumb/3/35/Warsaw_Old_Town_Market_Square_10.JPG/960px-Warsaw_Old_Town_Market_Square_10.JPG",
   "lic": "CC BY-SA 3.0 pl"
+ },
+ "wroclaw": {
+  "by": "Olgierd Rudak",
+  "img": "thumb/8/80/Kamienice%2C_Rynek_Ratusz%2C_Wroc%C5%82aw_%282026-01-15%29.jpg/960px-Kamienice%2C_Rynek_Ratusz%2C_Wroc%C5%82aw_%282026-01-15%29.jpg",
+  "lic": "CC BY-SA 4.0"
  }
 }
