@@ -76,7 +76,7 @@ class RouteView extends StatelessWidget {
       for (final step in steps)
         if (!trip.visited.contains(step.place.id)) step,
     ];
-    final minutes = steps.fold(0.0, (sum, step) => sum + step.leg.minutes + step.sub.minutes);
+    final minutes = steps.fold(0.0, (sum, step) => sum + step.leg.minutes + step.minutes);
     final meters = steps.fold(0.0, (sum, step) => sum + step.leg.meters);
     final missing = route.discovered && !trip.plan.containsAll(route.stops);
     return Column(
@@ -219,7 +219,7 @@ class RouteView extends StatelessWidget {
           subtitle: Text(
             [
               step.sub.name(state.lang),
-              s.visit(step.sub.minutes),
+              s.visit(step.minutes),
               if (step.maybeClosed) s.maybeClosed,
             ].join(' · '),
           ),

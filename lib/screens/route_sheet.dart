@@ -57,8 +57,9 @@ class _RouteFormState extends State<RouteForm> {
   static const _hours = <int?>[null, 2, 3, 4, 6, 8];
 
   late bool _discover = widget.day == null && (widget.planned == 0 || (widget.last?.discover ?? false));
-  late int _count = widget.day == null ? widget.last?.wanted ?? 5 : 10;
-  late int? _minutes = widget.last?.minutes;
+  late int _count = widget.day == null ? widget.last?.wanted ?? 5 : widget.planned;
+  // Dzień ma już swój rozmiar, więc trasa obejmuje go w całości.
+  late int? _minutes = widget.day == null ? widget.last?.minutes : null;
   late FoodWish _food = widget.last?.food ?? FoodWish.onTheWay;
   late StartPoint? _start = widget.start ?? widget.last?.start;
   late bool _fromMe = widget.start == null && (widget.last?.fromMe ?? true);
@@ -74,7 +75,7 @@ class _RouteFormState extends State<RouteForm> {
     });
   }
 
-  int get _max => _discover ? 10 : min(10, widget.planned);
+  int get _max => _discover ? 10 : widget.day != null ? widget.planned : min(10, widget.planned);
 
   @override
   Widget build(BuildContext context) {
@@ -193,7 +194,7 @@ class _RouteFormState extends State<RouteForm> {
               RouteOptions(
                 discover: _discover,
                 count: count,
-                wanted: _count,
+                wanted: widget.day == null ? _count : widget.last?.wanted ?? 5,
                 minutes: _minutes,
                 food: _food,
                 fromMe: _fromMe,

@@ -4,6 +4,28 @@ import 'dart:math';
 import 'opening_hours.dart';
 import 'route_planner.dart';
 
+/// Rola miejsca w rozkładzie dnia.
+enum StopKind {
+  sight,
+
+  /// Obiad albo kolacja: ma swoją porę i limit na dzień.
+  meal,
+
+  /// Kawa, deser, targ: o każdej porze, byle nie zaraz po innym jedzeniu.
+  snack,
+
+  /// Bary i koncerty: na koniec dnia.
+  evening;
+
+  static StopKind of(String subId, String categoryId) => switch (categoryId) {
+    _ when subId == 'bakery' || subId == 'street' => snack,
+    'cafe' => snack,
+    'food' => meal,
+    'night' => evening,
+    _ => sight,
+  };
+}
+
 /// Miejsce do rozłożenia na dni.
 class DayItem {
   const DayItem({
@@ -11,10 +33,11 @@ class DayItem {
     required this.lat,
     required this.lng,
     required this.minutes,
-    this.isFood = false,
+    this.kind = StopKind.sight,
     this.hours,
+    this.score = 1,
+    this.fans = const {},
     this.day,
-    this.fans = const [],
   });
 
   final String id;
@@ -23,250 +46,465 @@ class DayItem {
 
   /// Ile trwa wizyta.
   final int minutes;
-  final bool isFood;
+  final StopKind kind;
   final OpeningHours? hours;
 
-  /// Kto chce tu iść, jako numery osób. Każdy dzień ma mieć coś dla każdego.
-  final List<int> fans;
+  /// Jak bardzo miejsce jest chciane. Przy braku czasu zostają te z wyższym wynikiem.
+  final double score;
 
-  /// Dzień, którego nie wolno zmienić. Null: dobiera go [splitDays].
+  /// Kto chce tu iść (numer osoby) i jak bardzo. Każdy ma dostać coś dla siebie.
+  final Map<int, int> fans;
+
+  /// Dzień, którego nie wolno zmienić. Null: dobiera go [planDays].
   final int? day;
 }
 
-/// Rozkłada miejsca na dni od 1 do [days].
+/// Ile zmieścić w jednym dniu.
+enum Pace {
+  slow(17 * 60, 6),
+  normal(19 * 60, 9),
+  fast(21 * 60, 12);
+
+  const Pace(this.end, this.stops);
+
+  /// Minuta doby, o której zwiedzanie ma się skończyć. Bary mogą być później.
+  final int end;
+
+  /// Najwięcej miejsc w dniu.
+  final int stops;
+}
+
+class DayRules {
+  const DayRules({this.pace = Pace.normal, this.meals = 2, this.first});
+
+  final Pace pace;
+
+  /// Najwięcej obiadów i kolacji w dniu.
+  final int meals;
+
+  /// Data pierwszego dnia. Bez niej godziny otwarcia nic nie mówią.
+  final DateTime? first;
+
+  DateTime? date(int day) => switch (first) {
+    null => null,
+    final f => DateTime(f.year, f.month, f.day + day - 1),
+  };
+}
+
+/// Początek każdego dnia, w minutach od północy.
+const dayStart = 10 * 60;
+
+/// Podział na dni. W [days] kolejność jest kolejnością zwiedzania, a [spare] to miejsca,
+/// które się nie zmieściły.
+class DayPlan {
+  const DayPlan(this.days, this.spare);
+
+  final List<List<String>> days;
+  final List<String> spare;
+}
+
+/// Jeden dzień z godzinami.
+class DaySchedule {
+  const DaySchedule({required this.stops, required this.end, required this.meters, this.breakBefore, this.breakAt});
+
+  /// Miejsca po kolei z minutą doby, o której się tam jest.
+  final List<(String, int)> stops;
+  final int end;
+
+  /// Droga między miejscami.
+  final double meters;
+
+  /// Przerwa na jedzenie, gdy w planie dnia nie ma obiadu: numer miejsca, przed którym wypada.
+  final int? breakBefore;
+  final int? breakAt;
+}
+
+/// Rozkłada miejsca na [days] dni.
 ///
-/// Szuka układu, w którym każdy dzień ma miejsca blisko siebie, podobną ilość zwiedzania
-/// i coś do jedzenia, a z datą [first] także żadnego miejsca zamkniętego w swoim dniu.
-Map<String, int> splitDays(List<DayItem> items, int days, {DateTime? first}) {
-  if (items.isEmpty || days < 1) return const {};
-  if (days == 1) return {for (final item in items) item.id: 1};
-  final splitter = _Splitter(items, days, first);
-  List<int>? best;
-  var bestCost = double.infinity;
-  // Kilka prób z różnych początków: pojedyncza łatwo utyka w słabym układzie.
-  // Przy bardzo długich planach mniej, żeby nie czekać.
-  for (var seed = 0; seed < (items.length > 60 ? 2 : 8); seed++) {
-    final days = splitter.search(Random(seed));
-    final cost = splitter.total(days);
-    if (cost < bestCost - 1e-6) {
-      best = days;
-      bestCost = cost;
-    }
-  }
-  return {for (final (i, item) in items.indexed) item.id: best![i] + 1};
-}
-
-/// To samo w tle, żeby lista się nie zacinała.
-Future<Map<String, int>> splitDaysInBackground(List<DayItem> items, int days, {DateTime? first}) =>
-    Isolate.run(() => splitDays(items, days, first: first));
-
-/// Układa miejsca jednego dnia tak, żeby droga między nimi była krótka.
-List<T> orderStops<T>(List<T> stops, (double, double) Function(T) at) {
-  final n = stops.length;
-  if (n < 3) return stops;
-  final points = [for (final s in stops) at(s)];
-  final far = List.generate(
-    n,
-    (i) => List.generate(n, (j) => distanceMeters(points[i].$1, points[i].$2, points[j].$1, points[j].$2)),
+/// Dzień zaczyna się o 10 i ma być w jednej okolicy, z obiadem około południa i kolacją
+/// wieczorem, a wszystkie dni mają być podobnie długie. Co się nie mieści, trafia do zapasu:
+/// najpierw miejsca najmniej chciane i te, które kosztują najwięcej drogi.
+DayPlan planDays(List<DayItem> items, int days, [DayRules rules = const DayRules()]) {
+  if (days < 1) return DayPlan(const [], [for (final item in items) item.id]);
+  final (solution, spare) = _Planner(_sorted(items), days, rules).solve();
+  final planner = _sorted(items);
+  return DayPlan(
+    [
+      for (final (d, day) in solution.indexed)
+        [for (final (id, _) in scheduleDay([for (final i in day) planner[i]], d + 1, rules).stops) id],
+    ],
+    [for (final i in spare) planner[i].id],
   );
-  double length(List<int> order) {
-    var sum = 0.0;
-    for (var i = 1; i < order.length; i++) {
-      sum += far[order[i - 1]][order[i]];
-    }
-    return sum;
-  }
-
-  List<int>? best;
-  var bestLength = double.infinity;
-  for (var start = 0; start < n; start++) {
-    // Zawsze do najbliższego, a potem prostowanie skrzyżowań.
-    final left = {for (var i = 0; i < n; i++) i}..remove(start);
-    var order = [start];
-    while (left.isNotEmpty) {
-      final next = left.reduce((a, b) => far[order.last][a] <= far[order.last][b] ? a : b);
-      order.add(next);
-      left.remove(next);
-    }
-    var current = length(order);
-    for (var better = true; better;) {
-      better = false;
-      for (var i = 0; i < n - 1; i++) {
-        for (var j = i + 1; j < n; j++) {
-          final trial = [...order.sublist(0, i), ...order.sublist(i, j + 1).reversed, ...order.sublist(j + 1)];
-          final l = length(trial);
-          if (l < current - 1e-6) {
-            order = trial;
-            current = l;
-            better = true;
-          }
-        }
-      }
-    }
-    if (current < bestLength - 1e-6) {
-      best = order;
-      bestLength = current;
-    }
-  }
-  return [for (final i in best!) stops[i]];
 }
 
-class _Splitter {
-  _Splitter(this.items, this.days, DateTime? first)
+/// To samo w tle, żeby aplikacja się nie zacinała.
+Future<DayPlan> planDaysInBackground(List<DayItem> items, int days, DayRules rules) =>
+    Isolate.run(() => planDays(items, days, rules));
+
+/// Układa miejsca jednego dnia w kolejności zwiedzania i liczy godziny.
+///
+/// Wynik zależy tylko od zestawu miejsc, więc we wspólnej podróży wszyscy widzą to samo.
+DaySchedule scheduleDay(List<DayItem> items, int day, [DayRules rules = const DayRules()]) {
+  if (items.isEmpty) return const DaySchedule(stops: [], end: dayStart, meters: 0);
+  final sorted = _sorted(items);
+  final planner = _Planner(sorted, 1, rules, offset: day - 1);
+  return planner.trace(planner.bestOrder());
+}
+
+List<DayItem> _sorted(List<DayItem> items) => [...items]..sort((a, b) => a.id.compareTo(b.id));
+
+/// Czas na wejście, kolejkę i rozejrzenie się przy każdym miejscu.
+const _settle = 10;
+const _mealBreak = 45;
+
+/// Kara za dzień, w którym ktoś nie ma nic dla siebie.
+const _nobody = 60;
+
+/// Pory posiłków i wieczoru, w minutach od północy.
+const _lunch = (12 * 60, 14 * 60 + 30);
+const _dinner = (17 * 60 + 30, 20 * 60 + 30);
+const _evening = 18 * 60 + 30;
+
+/// Układ szuka się metodą „wyjmij część miejsc i włóż je lepiej”. Wady przeliczamy na minuty drogi.
+class _Planner {
+  _Planner(this.items, this.days, this.rules, {int offset = 0})
     : _legs = [
         for (final a in items) [for (final b in items) Leg.between(a.lat, a.lng, b.lat, b.lng).minutes],
       ],
-      _closed = [
-        for (final item in items)
+      _near = [
+        for (final a in items)
           [
-            for (var d = 0; d < days; d++)
-              first != null && item.hours != null && !item.hours!.isOpenOn(DateTime(first.year, first.month, first.day + d)),
+            for (final b in items)
+              identical(a, b) ? 0.0 : max(0.0, 1 - distanceMeters(a.lat, a.lng, b.lat, b.lng) / 600) * 18,
           ],
-      ] {
-    _load = items.fold(0, (sum, item) => sum + item.minutes) / days;
-    _food = items.where((item) => item.isFood).length / days;
+      ],
+      _dates = [for (var d = 0; d < days; d++) rules.date(d + 1 + offset)] {
+    _hasMeals = items.any((item) => item.kind == StopKind.meal);
     for (final item in items) {
-      for (final fan in item.fans) {
-        _wishes[fan] = (_wishes[fan] ?? 0) + 1;
+      for (final MapEntry(:key) in item.fans.entries) {
+        _wishes[key] = (_wishes[key] ?? 0) + 1;
       }
     }
   }
 
   final List<DayItem> items;
   final int days;
+  final DayRules rules;
   final List<List<double>> _legs;
-  final List<List<bool>> _closed;
-  late final double _load;
-  late final double _food;
 
-  /// Ile miejsc w całym planie jest dla każdej osoby.
+  /// Kara za rozdzielenie sąsiadów na różne dni.
+  final List<List<double>> _near;
+  final List<DateTime?> _dates;
+  late final bool _hasMeals;
   final Map<int, int> _wishes = {};
 
-  /// Koszt dnia w minutach drogi. Resztę wad przeliczamy na minuty.
-  double _dayCost(List<int> members, int day) {
-    var load = 0.0;
-    var food = 0;
+  /// Koszt dnia w podanej kolejności. [visit] dostaje godziny, a -1 oznacza przerwę na jedzenie.
+  double _cost(List<int> order, int day, [void Function(int item, double at)? visit]) {
+    var t = dayStart.toDouble();
     var cost = 0.0;
-    for (final i in members) {
-      load += items[i].minutes;
-      if (items[i].isFood) food++;
-      if (_closed[i][day]) cost += 400;
-    }
-    final uneven = (load - _load) / 60;
-    final meals = food - _food;
-    return cost + _travel(members) + uneven * uneven * 6 + meals * meals * 12 + _unfair(members);
-  }
-
-  /// Dzień, w którym ktoś nie ma nic dla siebie, jest gorszy o tyle, co pół godziny drogi.
-  double _unfair(List<int> members) {
-    var cost = 0.0;
-    for (final MapEntry(key: fan, value: all) in _wishes.entries) {
-      var here = 0;
-      for (final i in members) {
-        if (items[i].fans.contains(fan)) here++;
+    var travel = 0.0;
+    var idle = 0.0;
+    var overtime = 0.0;
+    var meals = 0;
+    var previous = -1;
+    var ate = false;
+    final date = _dates[day];
+    var fed = order.any((i) => items[i].kind == StopKind.meal);
+    for (final i in order) {
+      final item = items[i];
+      if (previous >= 0) {
+        t += _legs[previous][i];
+        travel += _legs[previous][i];
       }
-      final off = here - all / days;
-      cost += off * off * 3;
-      if (here == 0 && all >= days) cost += 30;
+      if (!fed && t >= 13 * 60) {
+        visit?.call(-1, t);
+        t += _mealBreak;
+        fed = ate = true;
+      }
+      final eating = item.kind == StopKind.meal || item.kind == StopKind.snack;
+      var from = t;
+      if (item.kind == StopKind.meal) {
+        meals++;
+        final (open, close) = meals == 1 && t <= _lunch.$2 + 30 ? _lunch : _dinner;
+        if (t < open) from = open.toDouble();
+        if (t > close) cost += t - close;
+      } else if (item.kind == StopKind.evening && t < _evening) {
+        from = _evening.toDouble();
+      }
+      // Dwa razy jedzenie pod rząd to zły pomysł, nawet drzwi w drzwi.
+      if (eating && ate) cost += 80;
+      idle += from - t;
+      t = from;
+      if (date != null && item.hours != null) {
+        if (!item.hours!.isOpenOn(date)) {
+          cost += 500;
+        } else if (!item.hours!.isOpen(date.add(Duration(minutes: t.round())))) {
+          cost += 60;
+        }
+      }
+      visit?.call(i, t);
+      t += item.minutes + _settle;
+      if (item.kind != StopKind.evening) overtime = max(overtime, t - _settle - rules.pace.end);
+      previous = i;
+      ate = eating;
     }
-    return cost;
+    if (meals == 0 && _hasMeals && order.length > 2) cost += 70;
+    if (meals > rules.meals) cost += (meals - rules.meals) * 400;
+    if (order.length > rules.pace.stops) cost += (order.length - rules.pace.stops) * 100;
+    return cost + travel * 1.5 + idle * 0.5 + overtime * 8;
   }
 
-  /// Najkrótsza sieć łącząca miejsca dnia: dobre i szybkie przybliżenie drogi.
-  double _travel(List<int> members) {
-    if (members.length < 2) return 0;
-    final near = {for (final i in members.skip(1)) i: _legs[members.first][i]};
+  DaySchedule trace(List<int> order) {
+    final stops = <(String, int)>[];
+    int? before;
+    int? at;
+    var end = dayStart;
+    _cost(order, 0, (i, t) {
+      if (i < 0) {
+        before = stops.length;
+        at = t.round();
+      } else {
+        stops.add((items[i].id, t.round()));
+        end = t.round() + items[i].minutes;
+      }
+    });
+    var meters = 0.0;
+    for (var i = 1; i < order.length; i++) {
+      final (a, b) = (items[order[i - 1]], items[order[i]]);
+      meters += Leg.between(a.lat, a.lng, b.lat, b.lng).meters;
+    }
+    return DaySchedule(stops: stops, end: end, meters: meters, breakBefore: before, breakAt: at);
+  }
+
+  double _load(List<int> order) {
     var sum = 0.0;
-    while (near.isNotEmpty) {
-      final next = near.entries.reduce((a, b) => a.value <= b.value ? a : b);
-      sum += next.value;
-      near.remove(next.key);
-      near.updateAll((i, leg) => min(leg, _legs[next.key][i]));
+    for (final (n, i) in order.indexed) {
+      sum += items[i].minutes + _settle;
+      if (n > 0) sum += _legs[order[n - 1]][i];
     }
     return sum;
   }
 
-  List<List<int>> _members(List<int> assigned) {
-    final members = List.generate(days, (_) => <int>[]);
-    for (final (i, d) in assigned.indexed) {
-      members[d].add(i);
+  /// Ile minut kłopotu jest warte zmieszczenie miejsca. Dużo: nic nie wypada, dopóki jest czas.
+  double _value(int i) => 220 + 60 * items[i].score.clamp(0, 6).toDouble();
+
+  /// Kolejne życzenia tej samej osoby liczą się coraz mniej.
+  static double _joy(double got) => 120 * log(1 + got);
+
+  double _uneven(double load, double mean) => pow((load - mean) / 60, 2) * 14;
+
+  /// Liczba miejsc też ma być podobna. W krótkim planie jedno miejsce mniej widać bardziej.
+  double _crowd(double mean) => min(30, 60 / max(mean, 1));
+
+  double total(List<List<int>> plan) {
+    var cost = 0.0;
+    final loads = [for (final order in plan) _load(order)];
+    final mean = loads.fold(0.0, (a, b) => a + b) / days;
+    final count = plan.fold(0, (sum, order) => sum + order.length) / days;
+    final got = <int, double>{};
+    final at = List.filled(items.length, -1);
+    for (final (d, order) in plan.indexed) {
+      cost += _cost(order, d) + _uneven(loads[d], mean) + pow(order.length - count, 2) * _crowd(count);
+      final here = <int>{};
+      for (final i in order) {
+        at[i] = d;
+        cost -= _value(i);
+        for (final MapEntry(:key, :value) in items[i].fans.entries) {
+          got[key] = (got[key] ?? 0) + value;
+          here.add(key);
+        }
+      }
+      // Dzień, w którym ktoś nie ma nic dla siebie.
+      for (final MapEntry(key: fan, value: all) in _wishes.entries) {
+        if (all >= days && !here.contains(fan)) cost += _nobody;
+      }
     }
-    return members;
+    for (var i = 0; i < items.length; i++) {
+      for (var j = i + 1; j < items.length; j++) {
+        if (at[i] >= 0 && at[j] >= 0 && at[i] != at[j]) cost += _near[i][j];
+      }
+    }
+    return cost - got.values.fold(0.0, (sum, g) => sum + _joy(g));
   }
 
-  double total(List<int> assigned) {
-    final members = _members(assigned);
-    return [for (var d = 0; d < days; d++) _dayCost(members[d], d)].fold(0, (a, b) => a + b);
+  (double, int) _bestPlace(List<int> order, int item, int day) {
+    var best = double.infinity;
+    var place = 0;
+    final trial = [item, ...order];
+    for (var p = 0; ; p++) {
+      final cost = _cost(trial, day);
+      if (cost < best - 1e-9) {
+        best = cost;
+        place = p;
+      }
+      if (p == order.length) return (best, place);
+      trial[p] = trial[p + 1];
+      trial[p + 1] = item;
+    }
   }
 
-  List<int> search(Random random) {
-    final free = [
-      for (var i = 0; i < items.length; i++)
-        if (items[i].day == null) i,
-    ];
-    // Początek: każdy dzień dostaje jedno miejsce daleko od pozostałych, reszta idzie do najbliższego.
-    final centres = List<int?>.filled(days, null);
-    for (final (i, item) in items.indexed) {
-      if (item.day case final int d) centres[d - 1] ??= i;
+  /// Wkłada miejsca z [out], zaczynając od tych, które najwięcej dają. Zwraca te, które się nie mieszczą.
+  List<int> _insert(List<List<int>> plan, List<int> out) {
+    final left = [...out];
+    for (final i in [...left]) {
+      final day = items[i].day;
+      if (day == null || day > days) continue;
+      plan[day - 1].insert(_bestPlace(plan[day - 1], i, day - 1).$2, i);
+      left.remove(i);
     }
-    for (var d = 0; d < days && free.isNotEmpty; d++) {
-      if (centres[d] != null) continue;
-      final taken = centres.nonNulls.toSet();
-      final open = [for (final i in free) if (!taken.contains(i)) i]..shuffle(random);
-      if (open.isEmpty) break;
-      double gap(int i) => taken.isEmpty ? 0 : taken.map((c) => _legs[c][i]).reduce(min);
-      centres[d] = open.reduce((a, b) => gap(a) >= gap(b) ? a : b);
+    final got = <int, double>{};
+    for (final i in plan.expand((order) => order)) {
+      for (final MapEntry(:key, :value) in items[i].fans.entries) {
+        got[key] = (got[key] ?? 0) + value;
+      }
     }
-    final assigned = [
-      for (final (i, item) in items.indexed)
-        item.day != null
-            ? item.day! - 1
-            : [
-                for (var d = 0; d < days; d++)
-                  if (centres[d] != null) d,
-              ].reduce((a, b) => _legs[centres[a]!][i] <= _legs[centres[b]!][i] ? a : b),
-    ];
-
-    final members = _members(assigned);
-    final cost = [for (var d = 0; d < days; d++) _dayCost(members[d], d)];
-    bool accept(int a, int b, List<int> newA, List<int> newB) {
-      final costA = _dayCost(newA, a);
-      final costB = _dayCost(newB, b);
-      if (costA + costB >= cost[a] + cost[b] - 1e-6) return false;
-      members[a] = newA;
-      members[b] = newB;
-      cost[a] = costA;
-      cost[b] = costB;
-      return true;
-    }
-
-    for (var pass = 0; pass < 40; pass++) {
-      var better = false;
-      for (final i in free) {
+    final base = [for (var d = 0; d < days; d++) _cost(plan[d], d)];
+    final loads = [for (final order in plan) _load(order)];
+    final known = <int, (double, int)>{};
+    while (left.isNotEmpty) {
+      final mean = loads.fold(0.0, (a, b) => a + b) / days;
+      final count = plan.fold(0, (sum, order) => sum + order.length) / days;
+      final crowd = _crowd(count);
+      var best = 0.0;
+      (int, int, int)? move;
+      for (final i in left) {
+        var worth = _value(i);
+        for (final MapEntry(:key, :value) in items[i].fans.entries) {
+          worth += _joy((got[key] ?? 0) + value) - _joy(got[key] ?? 0);
+        }
         for (var d = 0; d < days; d++) {
-          final from = assigned[i];
-          if (d == from) continue;
-          if (accept(from, d, [for (final m in members[from]) if (m != i) m], [...members[d], i])) {
-            assigned[i] = d;
-            better = true;
+          final (cost, place) = known[i * 64 + d] ??= _bestPlace(plan[d], i, d);
+          final off = plan[d].length - count;
+          var gain = worth - (cost - base[d]);
+          gain -= _uneven(loads[d] + items[i].minutes + _settle, mean) - _uneven(loads[d], mean);
+          gain -= ((off + 1) * (off + 1) - off * off) * crowd;
+          for (final fan in items[i].fans.keys) {
+            if (_wishes[fan]! >= days && !plan[d].any((j) => items[j].fans.containsKey(fan))) gain += _nobody;
+          }
+          for (final (e, order) in plan.indexed) {
+            for (final j in order) {
+              gain += e == d ? _near[i][j] : -_near[i][j];
+            }
+          }
+          if (gain > best + 1e-9) {
+            best = gain;
+            move = (i, d, place);
           }
         }
       }
-      for (final i in items.length > 100 ? const <int>[] : free) {
-        for (final j in free) {
-          final (a, b) = (assigned[i], assigned[j]);
-          if (i >= j || a == b) continue;
-          final newA = [for (final m in members[a]) if (m != i) m, j];
-          final newB = [for (final m in members[b]) if (m != j) m, i];
-          if (accept(a, b, newA, newB)) {
-            assigned[i] = b;
-            assigned[j] = a;
-            better = true;
-          }
-        }
+      if (move == null) break;
+      final (i, d, place) = move;
+      plan[d].insert(place, i);
+      base[d] = _cost(plan[d], d);
+      loads[d] = _load(plan[d]);
+      left.remove(i);
+      for (final MapEntry(:key, :value) in items[i].fans.entries) {
+        got[key] = (got[key] ?? 0) + value;
       }
-      if (!better) break;
+      for (final j in left) {
+        known.remove(j * 64 + d);
+      }
     }
-    return assigned;
+    return left;
+  }
+
+  /// Poprawia kolejność w dniu: przesuwa pojedyncze miejsca i odwraca odcinki.
+  List<int> _polish(List<int> order, int day) {
+    var now = order;
+    var cost = _cost(now, day);
+    for (var better = true; better;) {
+      better = false;
+      for (var i = 0; i < now.length; i++) {
+        final rest = [...now]..removeAt(i);
+        final (c, place) = _bestPlace(rest, now[i], day);
+        if (c < cost - 1e-6) {
+          now = rest..insert(place, now[i]);
+          cost = c;
+          better = true;
+        }
+      }
+      for (var i = 0; i < now.length - 1; i++) {
+        for (var j = i + 1; j < now.length; j++) {
+          final trial = [...now.sublist(0, i), ...now.sublist(i, j + 1).reversed, ...now.sublist(j + 1)];
+          final c = _cost(trial, day);
+          if (c < cost - 1e-6) {
+            now = trial;
+            cost = c;
+            better = true;
+          }
+        }
+      }
+    }
+    return now;
+  }
+
+  /// Najlepsza kolejność wszystkich miejsc w jednym dniu.
+  List<int> bestOrder() {
+    List<int>? best;
+    var bestCost = double.infinity;
+    // Kilka początków, bo pojedynczy łatwo utyka. Przy bardzo pełnych dniach mniej, żeby nie czekać.
+    final starts = items.length > 16 ? 2 : items.length;
+    for (var start = 0; start < starts; start++) {
+      final left = [for (var i = 0; i < items.length; i++) if (i != start) i];
+      final order = [start];
+      while (left.isNotEmpty) {
+        final next = left.reduce((a, b) => _legs[order.last][a] <= _legs[order.last][b] ? a : b);
+        order.add(next);
+        left.remove(next);
+      }
+      final trial = _polish(order, 0);
+      final cost = _cost(trial, 0);
+      if (cost < bestCost - 1e-6) {
+        best = trial;
+        bestCost = cost;
+      }
+    }
+    return best!;
+  }
+
+  (List<List<int>>, List<int>) solve() {
+    var best = List.generate(days, (_) => <int>[]);
+    var spare = _insert(best, [for (var i = 0; i < items.length; i++) i]);
+    var bestCost = total(best);
+    final random = Random(1);
+    final rounds = items.length > 80 ? 40 : 120;
+    for (var round = 0; round < rounds; round++) {
+      final plan = [for (final order in best) [...order]];
+      final free = [
+        for (final order in plan)
+          for (final i in order)
+            if (items[i].day == null) i,
+      ];
+      if (free.isEmpty) break;
+      final size = max(1, (free.length * (0.15 + random.nextDouble() * 0.35)).floor());
+      final Set<int> removed;
+      switch (round % 4) {
+        case 3:
+          removed = {...plan[random.nextInt(days)], if (random.nextBool()) ...plan[random.nextInt(days)]};
+        case 2:
+          removed = (free..shuffle(random)).take(size).toSet();
+        default:
+          // Miejsca wokół wylosowanego punktu.
+          final pool = [...free, ...spare];
+          final near = _legs[pool[random.nextInt(pool.length)]];
+          free.sort((a, b) => switch (near[a].compareTo(near[b])) { 0 => a.compareTo(b), final order => order });
+          removed = free.take(size).toSet();
+      }
+      removed.removeWhere((i) => items[i].day != null);
+      for (final order in plan) {
+        order.removeWhere(removed.contains);
+      }
+      final left = _insert(plan, [...spare, ...removed]);
+      for (var d = 0; d < days; d++) {
+        plan[d] = _polish(plan[d], d);
+      }
+      final cost = total(plan);
+      if (cost < bestCost - 1e-6) {
+        best = plan;
+        bestCost = cost;
+        spare = left;
+      }
+    }
+    return (best, spare);
   }
 }

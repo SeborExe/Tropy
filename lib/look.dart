@@ -139,6 +139,25 @@ ThemeData appTheme(Brightness brightness) {
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
     ),
+    navigationBarTheme: NavigationBarThemeData(
+      height: 68,
+      backgroundColor: scheme.surfaceContainerLow,
+      indicatorColor: brand,
+      labelTextStyle: WidgetStateProperty.resolveWith(
+        (states) => TextStyle(
+          fontFamily: 'Figtree',
+          fontSize: 12,
+          fontWeight: states.contains(WidgetState.selected) ? FontWeight.w800 : FontWeight.w600,
+          color: states.contains(WidgetState.selected) ? scheme.onSurface : scheme.onSurfaceVariant,
+        ),
+      ),
+      iconTheme: WidgetStateProperty.resolveWith(
+        (states) => IconThemeData(
+          size: 24,
+          color: states.contains(WidgetState.selected) ? Colors.white : scheme.onSurfaceVariant,
+        ),
+      ),
+    ),
     dividerTheme: DividerThemeData(color: scheme.outlineVariant, thickness: 1),
     // Tor paska musi być blady, inaczej pusty pasek wygląda na pełny.
     progressIndicatorTheme: ProgressIndicatorThemeData(

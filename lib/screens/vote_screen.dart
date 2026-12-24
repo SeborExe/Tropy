@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
@@ -12,7 +11,6 @@ import 'account.dart';
 import 'place_sheet.dart';
 import 'place_thumb.dart';
 import 'share.dart';
-import 'vote_plan_sheet.dart';
 
 IconData voteIcon(Vote vote) => switch (vote) {
   Vote.none => Icons.how_to_vote_outlined,
@@ -77,18 +75,21 @@ class VoteMarks extends StatelessWidget {
   }
 }
 
-/// Głosowanie na miejsca i wyniki całej grupy. Zwraca [VotePlan], gdy ktoś chce ułożyć plan.
-class VoteScreen extends StatefulWidget {
-  const VoteScreen({super.key, required this.state, required this.trip});
+/// Zakładka „Głosowanie”: karty miejsc i wyniki całej grupy.
+class VoteView extends StatefulWidget {
+  const VoteView({super.key, required this.state, required this.trip, required this.onArrange});
 
   final AppState state;
   final Trip trip;
 
+  /// Przejście do układania planu z głosów.
+  final VoidCallback onArrange;
+
   @override
-  State<VoteScreen> createState() => _VoteScreenState();
+  State<VoteView> createState() => _VoteViewState();
 }
 
-class _VoteScreenState extends State<VoteScreen> {
+class _VoteViewState extends State<VoteView> {
   int _extra = 30;
   bool _results = false;
 
@@ -124,11 +125,6 @@ class _VoteScreenState extends State<VoteScreen> {
     await showShareSheet(context, state: _state, trip: _trip);
   }
 
-  Future<void> _plan() async {
-    final plan = await showVotePlanSheet(context, state: _state, trip: _trip);
-    if (plan != null && mounted) Navigator.of(context).pop(plan);
-  }
-
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: _state,
@@ -137,42 +133,23 @@ class _VoteScreenState extends State<VoteScreen> {
       final voters = _state.votersOf(_trip);
       final deck = ballot(_state.catalog, _trip, voters, extra: _extra);
       final open = [for (final p in deck) if (_trip.voteOf(p.id) == Vote.none) p];
-      return Scaffold(
-        appBar: AppBar(
-          titleSpacing: 0,
-          title: Text(s.voting),
-          actions: [
-            if (!_results)
-              IconButton(
-                tooltip: s.undoVote,
-                icon: const Icon(Icons.undo),
-                onPressed: _history.isEmpty ? null : _undo,
-              ),
-            IconButton(tooltip: s.inviteFriends, icon: const Icon(Icons.group_add_outlined), onPressed: _invite),
-            const SizedBox(width: 8),
-          ],
-        ),
-        body: SafeArea(
-          top: false,
-          child: Column(
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
-                child: SegmentedButton<bool>(
-                  expandedInsets: EdgeInsets.zero,
-                  showSelectedIcon: false,
-                  segments: [
-                    ButtonSegment(value: false, label: Text(s.voteCards)),
-                    ButtonSegment(value: true, label: Text(s.voteResults)),
-                  ],
-                  selected: {_results},
-                  onSelectionChanged: (value) => setState(() => _results = value.first),
-                ),
-              ),
-              Expanded(child: _results ? _resultList(voters) : _cards(deck, open)),
-            ],
+      return Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+            child: SegmentedButton<bool>(
+              expandedInsets: EdgeInsets.zero,
+              showSelectedIcon: false,
+              segments: [
+                ButtonSegment(value: false, label: Text(s.voteCards)),
+                ButtonSegment(value: true, label: Text(s.voteResults)),
+              ],
+              selected: {_results},
+              onSelectionChanged: (value) => setState(() => _results = value.first),
+            ),
           ),
-        ),
+          Expanded(child: _results ? _resultList(voters) : _cards(deck, open)),
+        ],
       );
     },
   );
@@ -198,7 +175,15 @@ class _VoteScreenState extends State<VoteScreen> {
                 const SizedBox(height: 8),
                 Text(s.votedAllHint, textAlign: TextAlign.center, style: text.bodyLarge),
                 const SizedBox(height: 24),
-                FilledButton(onPressed: () => setState(() => _results = true), child: Text(s.voteResults)),
+                if (deck.any((p) => _trip.voteOf(p.id).weight > 0)) ...[
+                  FilledButton.icon(
+                    icon: const Icon(Icons.auto_awesome),
+                    label: Text(s.makePlan),
+                    onPressed: widget.onArrange,
+                  ),
+                  const SizedBox(height: 8),
+                ],
+                OutlinedButton(onPressed: () => setState(() => _results = true), child: Text(s.voteResults)),
                 const SizedBox(height: 8),
                 TextButton(onPressed: () => setState(() => _extra += 20), child: Text(s.moreToVote)),
               ],
@@ -233,18 +218,23 @@ class _VoteScreenState extends State<VoteScreen> {
     return Column(
       children: [
         Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
+          padding: const EdgeInsets.only(left: 20, right: 8),
           child: Row(
             children: [
               Expanded(child: LinearProgressIndicator(value: done / deck.length)),
               const SizedBox(width: 12),
               Text(s.votedSoFar(done, deck.length)),
+              IconButton(
+                tooltip: s.undoVote,
+                icon: const Icon(Icons.undo),
+                onPressed: _history.isEmpty ? null : _undo,
+              ),
             ],
           ),
         ),
         Expanded(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 14, 20, 8),
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
             child: Stack(
               fit: StackFit.expand,
               children: [
@@ -374,8 +364,8 @@ class _VoteScreenState extends State<VoteScreen> {
               width: double.infinity,
               child: FilledButton.icon(
                 icon: const Icon(Icons.auto_awesome),
-                label: Text(s.planFromVotes),
-                onPressed: _plan,
+                label: Text(s.makePlan),
+                onPressed: widget.onArrange,
               ),
             ),
           ),
@@ -552,57 +542,6 @@ class _VoteCard extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-/// Karta w zakładce Plan, która prowadzi do głosowania.
-class VoteInvite extends StatelessWidget {
-  const VoteInvite({super.key, required this.state, required this.trip, required this.onTap});
-
-  final AppState state;
-  final Trip trip;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = state.s;
-    final text = Theme.of(context).textTheme;
-    final voters = state.votersOf(trip);
-    final alone = max(voters.length, trip.members.length) < 2;
-    final voted = voters.any((v) => v.votes.values.any((vote) => vote != Vote.none));
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-      child: Card(
-        clipBehavior: Clip.antiAlias,
-        child: ListTile(
-          contentPadding: const EdgeInsets.fromLTRB(16, 6, 12, 6),
-          leading: Icon(Icons.how_to_vote_outlined, color: Theme.of(context).colorScheme.primary),
-          title: Text(alone ? s.voteCardAlone : s.voteCard, style: text.titleMedium),
-          subtitle: !voted
-              ? Text(alone ? s.voteCardAloneHint : s.voteCardHint)
-              : Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: Wrap(
-                    spacing: 12,
-                    runSpacing: 4,
-                    children: [
-                      for (final (i, v) in voters.indexed)
-                        Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            VoterDot(v, index: i),
-                            const SizedBox(width: 5),
-                            Text(s.votesCount(v.votes.values.where((vote) => vote != Vote.none).length)),
-                          ],
-                        ),
-                    ],
-                  ),
-                ),
-          trailing: const Icon(Icons.chevron_right),
-          onTap: onTap,
-        ),
       ),
     );
   }

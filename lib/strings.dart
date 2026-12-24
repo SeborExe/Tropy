@@ -32,10 +32,6 @@ class Strings {
   String get plan => _t('Plan', 'Plan');
   String get search => _t('Szukaj miejsca', 'Search places');
   String get nearest => _t('Od najbliższych', 'Nearest first');
-  String get emptyPlan => _t(
-    'Plan jest pusty. Przejdź do zakładki „Miejsca” i dodaj miejsca znacznikiem zakładki.',
-    'Your plan is empty. Go to Places and add places with the bookmark button.',
-  );
   String get nothingFound => _t('Nic nie pasuje do wyszukiwania.', 'Nothing matches your search.');
   String get addToPlan => _t('Dodaj do planu', 'Add to plan');
   String get inPlan => _t('W planie', 'In plan');
@@ -276,26 +272,13 @@ class Strings {
   // Trasa
   // Dni podróży
   String get tripDays => _t('Dni podróży', 'Trip days');
-  String get daysHint => _t(
-    'Ułożę blisko siebie miejsca z jednego dnia. Z datą ominę też dni, w które coś jest zamknięte.',
-    'I’ll keep each day’s places close together. With a date I’ll also avoid days when something is closed.',
-  );
-  String get splitPlan => _t('Podziel plan na dni', 'Split the plan into days');
-  String get splitPlanHint => _t(
-    'Rozłożę miejsca tak, żeby każdy dzień był w jednej okolicy.',
-    'I’ll arrange places so each day stays in one area.',
-  );
   String get dayCount => _t('Ile dni', 'How many days');
   String get moreDays => _t('Dzień więcej', 'One more day');
   String get fewerDays => _t('Dzień mniej', 'One day less');
   String get firstDay => _t('Pierwszy dzień', 'First day');
   String get noDate => _t('Bez daty', 'No date');
   String get clearDate => _t('Usuń datę', 'Clear date');
-  String get arrange => _t('Ułóż za mnie', 'Arrange for me');
   String get arrangeMyself => _t('Podzielę sam', 'I’ll do it myself');
-  String get arrangeRest => _t('Dołóż miejsca bez dnia', 'Place the rest');
-  String get arrangeAgain => _t('Ułóż wszystko od nowa', 'Arrange everything again');
-  String get onlySave => _t('Zapisz bez układania', 'Save without arranging');
   String get removeDays => _t('Usuń podział na dni', 'Remove days');
   String get arranged => _t('Plan ułożony', 'Plan arranged');
   String get allDays => _t('Wszystko', 'All');
@@ -507,16 +490,6 @@ class Strings {
   // ---------- głosowanie ----------
 
   String get voting => _t('Głosowanie', 'Voting');
-  String get voteCard => _t('Zagłosujcie, co zobaczyć', 'Vote on what to see');
-  String get voteCardAlone => _t('Wybierz, co chcesz zobaczyć', 'Pick what you want to see');
-  String get voteCardHint => _t(
-    'Każdy głosuje na swoim telefonie, a ja ułożę z tego dni, w których jest coś dla każdego.',
-    'Everyone votes on their own phone, and I turn it into days with something for each of you.',
-  );
-  String get voteCardAloneHint => _t(
-    'Przejrzyj miejsca jedno po drugim, a ja ułożę z nich dni.',
-    'Go through places one by one and I’ll turn them into days.',
-  );
   String votedSoFar(int mine, int all) => _t('Twoje głosy: $mine z $all', 'Your votes: $mine of $all');
   String get voteCards => _t('Głosuj', 'Vote');
   String get voteResults => _t('Wyniki', 'Results');
@@ -552,21 +525,89 @@ class Strings {
     return '$n ${few ? 'głosy' : 'głosów'}';
   }
 
-  String get planFromVotes => _t('Ułóż plan z głosów', 'Make a plan from votes');
-  String get planFromVotesHint => _t(
-    'Wybiorę miejsca tak, żeby każdy dostał coś dla siebie, i rozłożę je na dni.',
-    'I’ll pick places so everyone gets something they want, and spread them over the days.',
-  );
   String get pace => _t('Tempo', 'Pace');
   String get paceSlow => _t('Spokojne', 'Relaxed');
   String get paceNormal => _t('Zwykłe', 'Normal');
   String get paceFast => _t('Intensywne', 'Busy');
-  String paceHours(int hours) => _t('ok. $hours h zwiedzania dziennie', 'about $hours h of sightseeing a day');
-  String get keepPlan => _t('Zostaw miejsca, które już są w planie', 'Keep places already in the plan');
-  String fits(int n) => _t('Zmieści się: ${places(n)}', '${places(n)} will fit');
-  String get roomLeft => _t(
-    'Zostanie sporo wolnego czasu. Zagłosujcie na więcej miejsc albo zmniejsz liczbę dni.',
-    'There will be plenty of free time. Vote on more places or plan fewer days.',
-  );
   String wishes(int got, int all) => _t('$got z $all życzeń', '$got of $all wishes');
+
+  // ---------- układanie planu ----------
+
+  String get tripTab => _t('Podróż', 'Trip');
+  String get makePlan => _t('Ułóż plan', 'Make a plan');
+  String get makePlanHint => _t(
+    'Rozłożę miejsca na dni: blisko siebie, z obiadem w południe i w podobnym tempie. Najpierw zobaczysz podgląd.',
+    'I’ll spread places over days: close together, lunch at noon, an even pace. You’ll see a preview first.',
+  );
+  String get emptyPlan => _t('Plan jest jeszcze pusty', 'Your plan is empty');
+  String get emptyPlanHint => _t(
+    'Wybierz miejsca, które Cię ciekawią, a ułożę z nich dni.',
+    'Pick places you’re curious about and I’ll turn them into days.',
+  );
+  String get votesReady => _t('Z głosów można już ułożyć plan', 'Your votes are ready to become a plan');
+  String votesReadyHint(int n) => _t(
+    'Wybrane w głosowaniu: ${places(n)}. Rozłożę je na dni i najpierw pokażę podgląd.',
+    'Picked by voting: ${places(n)}. I’ll spread them over days and show you a preview first.',
+  );
+  String votesWaiting(int n) =>
+      _t('Nowe z głosowania: $n. Dotknij, żeby je dołożyć', 'New from voting: $n. Tap to add them');
+  String get keepVoting => _t('Głosuj dalej', 'Keep voting');
+  String get startVoting => _t('Wybieraj karta po karcie', 'Pick card by card');
+  String get browsePlaces => _t('Przeglądaj listę i mapę', 'Browse the list and map');
+  String planSummary(int placed, int count) =>
+      _t('${places(placed)} w ${count == 1 ? '1 dniu' : '$count dniach'}', '${places(placed)} over ${days(count)}');
+  String get changePlan => _t('Zmień liczbę dni, tempo albo ułóż od nowa', 'Change days or pace, or arrange again');
+  String get usePlan => _t('Użyj tego planu', 'Use this plan');
+  String get keepDays => _t('Nie ruszaj miejsc, które mają już dzień', 'Don’t move places that already have a day');
+  String get mealsPerDay => _t('Najwięcej obiadów i kolacji dziennie', 'Lunches and dinners a day, at most');
+  String clock(int minute) => '${minute ~/ 60 % 24}:${(minute % 60).toString().padLeft(2, '0')}';
+  String paceUntil(String end, int stops) =>
+      _t('Od 10:00 do ok. $end, zwykle do $stops miejsc dziennie', '10:00 to about $end, usually up to $stops places a day');
+  String fitsOf(int placed, int all) =>
+      placed == all ? _t('Zmieści się wszystko: ${places(all)}', 'Everything fits: ${places(all)}')
+      : _t('W dniach zmieści się $placed z $all miejsc', '$placed of $all places fit');
+  String get spare => _t('W zapasie', 'Spare places');
+  String spareCount(int n) => _t('W zapasie zostanie: $n', 'Left as spares: $n');
+  String get spareHint => _t('Nic nie znika: możesz je dołożyć do dnia ikoną kalendarza.', 'Nothing is lost: add them to a day with the calendar icon.');
+  String spareReason(String reason, int meals) => switch (reason) {
+    'votes' => _t('więcej głosów na „nie”', 'more votes against'),
+    'closed' => _t('zamknięte w dniach podróży', 'closed on your days'),
+    'meals' => _t(
+      meals == 1 ? 'dni mają już swój posiłek' : 'dni mają już po $meals posiłki',
+      meals == 1 ? 'each day already has its meal' : 'each day already has $meals meals',
+    ),
+    'time' => _t('dni są już pełne', 'the days are full'),
+    _ => _t('jeszcze nieułożone', 'not arranged yet'),
+  };
+  String get addToDays => _t('Dołóż do dni', 'Add to days');
+  String get mealBreak => _t('Przerwa na jedzenie', 'Meal break');
+  String around(String place) => _t('Okolica: $place', 'Around: $place');
+  String get howPlanned => _t('Na jakiej podstawie?', 'How does this work?');
+  List<String> get howPlannedLines => lang == 'pl'
+      ? const [
+          'Każdy dzień to jedna okolica, żeby mało chodzić. Nazwa przy dniu to jego najbardziej znane miejsce.',
+          'Wszystkie dni są podobnie długie i zaczynają się o 10:00.',
+          'Obiad wypada między 12:00 a 14:30, kolacja od 17:30, a bary wieczorem. Dwa posiłki nie idą po sobie.',
+          'Z datą omijam dni, w które coś jest zamknięte.',
+          'Gdy brakuje czasu, zostają miejsca z największą liczbą głosów, potem polecane i najbardziej znane.',
+          'Godziny są orientacyjne: liczę typowy czas wizyty i dojście albo dojazd.',
+        ]
+      : const [
+          'Each day stays in one area to keep walking short. The name next to a day is its best-known place.',
+          'All days are similar in length and start at 10:00.',
+          'Lunch falls between 12:00 and 14:30, dinner from 17:30, bars in the evening. No two meals in a row.',
+          'With a date set, I avoid days when a place is closed.',
+          'When time is short, the most voted places stay, then our picks and the best-known ones.',
+          'Times are estimates: a typical visit plus walking or transit.',
+        ];
+
+  // ---------- zakładka Podróż ----------
+
+  String get friends => _t('Znajomi', 'Friends');
+  String get friendsHint => _t('Zaproś, planujcie i głosujcie razem', 'Invite them to plan and vote together');
+  String offlineSaved(String city) => _t('$city jest w telefonie', '$city is on your phone');
+  String offlineHint(String city, int mb) => _t('Pobierz mapę: $city, ok. $mb MB', 'Download the map: $city, about $mb MB');
+  String get noInterests => _t('Nic nie wybrano', 'Nothing selected');
+  String get noDaysYet => _t('Jeszcze bez podziału na dni', 'Not split into days yet');
+  String days(int n) => _t(n == 1 ? '1 dzień' : '$n dni', n == 1 ? '1 day' : '$n days');
 }

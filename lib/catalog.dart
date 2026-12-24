@@ -104,6 +104,16 @@ class Catalog {
     return subs[id]!;
   }
 
+  /// Typowy czas wizyty. Ratusz z muzeum zajmuje tyle co muzeum, choć pokazujemy go jako ikonę miasta.
+  int visitMinutes(Place place, SubCategory main) {
+    const long = {'museum', 'animals', 'theatre', 'themepark'};
+    var minutes = main.minutes;
+    for (final id in place.subs) {
+      if (long.contains(id) && subs[id]!.minutes > minutes) minutes = subs[id]!.minutes;
+    }
+    return minutes;
+  }
+
   PlaceCategory categoryOf(SubCategory sub) => _categoryById[sub.categoryId]!;
 
   /// Ile miejsc ma w mieście każda podkategoria.

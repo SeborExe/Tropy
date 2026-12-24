@@ -4,7 +4,7 @@ import 'dart:io';
 import 'models.dart';
 import 'route_planner.dart';
 
-const _agent = 'Tropy/0.10 (Android; +https://github.com/SeborExe/Tropy)';
+const _agent = 'Tropy/0.11 (Android; +https://github.com/SeborExe/Tropy)';
 
 Future<Object?> _getJson(Uri uri) async {
   final client = HttpClient()

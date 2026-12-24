@@ -15,31 +15,6 @@ Future<void> showOfflineSheet(BuildContext context, {required AppState state, re
       builder: (_) => OfflineSheet(state: state, city: city),
     );
 
-/// Przycisk na pasku mapy: czy miasto jest w telefonie, a w trakcie pobierania postęp.
-class OfflineButton extends StatelessWidget {
-  const OfflineButton({super.key, required this.state, required this.city});
-
-  final AppState state;
-  final City city;
-
-  @override
-  Widget build(BuildContext context) => ListenableBuilder(
-    listenable: state.offline,
-    builder: (context, _) => IconButton(
-      tooltip: state.s.offline,
-      icon: state.offline.busy == city.id
-          ? SizedBox.square(
-              dimension: 20,
-              child: CircularProgressIndicator(strokeWidth: 2.5, value: state.offline.progress),
-            )
-          : state.offline[city.id] != null
-          ? Icon(Icons.offline_pin, color: accent(visitedColor, Theme.of(context).brightness))
-          : const Icon(Icons.download_for_offline_outlined),
-      onPressed: () => showOfflineSheet(context, state: state, city: city),
-    ),
-  );
-}
-
 /// Pobieranie miasta na wyjazd bez internetu.
 class OfflineSheet extends StatelessWidget {
   const OfflineSheet({super.key, required this.state, required this.city});

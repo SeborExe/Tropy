@@ -3,6 +3,8 @@ library;
 
 import 'dart:math';
 
+import 'day_planner.dart' show Pace;
+
 class SubCategory {
   const SubCategory({
     required this.id,
@@ -456,6 +458,8 @@ class Trip {
     Map<String, (Vote, int)>? myVotes,
     this.votesDirty = false,
     this.friends = const [],
+    this.pace = Pace.normal,
+    this.meals = 2,
   }) : subs = subs ?? {},
        plan = plan ?? {},
        visited = visited ?? {},
@@ -498,6 +502,8 @@ class Trip {
     // Głosowanie jest od wersji 0.10.
     myVotes: _votes(json['myVotes'] as Map?),
     votesDirty: json['votesDirty'] as bool? ?? false,
+    pace: Pace.values.asNameMap()[json['pace']] ?? Pace.normal,
+    meals: json['meals'] as int? ?? 2,
     friends: [
       for (final f in (json['friends'] as List? ?? const []).cast<Map<String, dynamic>>()) FriendVotes.fromJson(f),
     ],
@@ -561,6 +567,10 @@ class Trip {
 
   /// Głosy pozostałych osób, ostatnio pobrane z serwera.
   List<FriendVotes> friends;
+
+  /// Tempo i limit posiłków przy układaniu dni. Każdy telefon ma swoje.
+  Pace pace;
+  int meals;
 
   Vote voteOf(String placeId) => myVotes[placeId]?.$1 ?? Vote.none;
 
@@ -750,6 +760,8 @@ class Trip {
       'daysTime': daysTime,
       'dayOf': dayOf,
     },
+    if (pace != Pace.normal) 'pace': pace.name,
+    if (meals != 2) 'meals': meals,
     if (myVotes.isNotEmpty) ...{'myVotes': votesDoc(), 'votesDirty': votesDirty},
     if (friends.isNotEmpty) 'friends': [for (final f in friends) f.toJson()],
   };

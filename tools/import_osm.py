@@ -141,8 +141,13 @@ def address(t):
     return ", ".join(p for p in parts if p) or None
 
 
+# Miejsca, których tagi w OSM mówią za mało. Afrykarium to zoo na dwie godziny, a nie ikona do obejrzenia z ulicy.
+SUBS_FIX = {"w309743962": ["animals"]}
+
+
 def to_place(el, subs):
     t = el.get("tags", {})
+    subs = SUBS_FIX.get(el["type"][0] + str(el["id"]), subs)
     pos = el if "lat" in el else el.get("center", {})
     main = t.get("name", "").strip()
     if not main or "lat" not in pos:

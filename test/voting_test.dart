@@ -1,24 +1,18 @@
 import 'dart:convert';
-import 'dart:math';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:tropy/app_state.dart';
+import 'package:tropy/arranger.dart';
 import 'package:tropy/catalog.dart';
-import 'package:tropy/day_planner.dart';
 import 'package:tropy/models.dart';
-import 'package:tropy/opening_hours.dart';
-import 'package:tropy/screens/vote_plan_sheet.dart';
 import 'package:tropy/screens/vote_screen.dart';
 import 'package:tropy/voting.dart';
 
 import 'fake_backend.dart';
 
 const _anna = '00000000-0000-0000-0000-00000000000a';
-
-Candidate _place(String id, List<Vote> votes, {int minutes = 60, bool food = false, bool fixed = false, String? hours}) =>
-    Candidate(id: id, minutes: minutes, votes: votes, isFood: food, fixed: fixed, hours: OpeningHours.parse(hours));
 
 void main() {
   late AppState state;
@@ -57,6 +51,14 @@ void main() {
       expect(deck, hasLength(32));
     });
 
+    test('głosowanie nie wydłuża talii', () {
+      final deck = [for (final p in ballot(state.catalog, trip, state.votersOf(trip))) p.id];
+      for (final id in deck) {
+        state.vote(trip, id, Vote.want);
+      }
+      expect([for (final p in ballot(state.catalog, trip, state.votersOf(trip))) p.id], unorderedEquals(deck));
+    });
+
     test('krasnale nie trafiają do głosowania', () {
       final wroclaw = state.createTrip(state.catalog.city('wroclaw')!);
       state.setSubs(wroclaw, {dwarfSub, 'museum'});
@@ -66,84 +68,20 @@ void main() {
     });
   });
 
-  group('wybór miejsc', () {
-    test('każdy dostaje coś dla siebie, nawet gdy jedna osoba wybrała prawie wszystko', () {
-      final chosen = choosePlaces([
-        for (var i = 0; i < 20; i++) _place('a$i', [Vote.must, Vote.none, Vote.none]),
-        for (var i = 0; i < 3; i++) _place('b$i', [Vote.none, Vote.want, Vote.none]),
-        for (var i = 0; i < 3; i++) _place('c$i', [Vote.none, Vote.none, Vote.want]),
-      ], days: 1, dayMinutes: 480);
-      expect(chosen, hasLength(6));
-      for (final who in ['a', 'b', 'c']) {
-        expect(chosen.where((id) => id.startsWith(who)).length, greaterThanOrEqualTo(2), reason: who);
-      }
-    });
-
-    test('wspólne życzenia są pierwsze, a niechciane miejsca odpadają', () {
-      final chosen = choosePlaces([
-        _place('sam', [Vote.want, Vote.none]),
-        _place('razem', [Vote.want, Vote.want]),
-        _place('spór', [Vote.want, Vote.no]),
-        _place('nikt', [Vote.no, Vote.none]),
-      ], days: 1, dayMinutes: 80);
-      expect(chosen, {'razem'});
-      final disputed = choosePlaces([
-        _place('a', [Vote.want, Vote.no, Vote.no]),
-        _place('b', [Vote.must, Vote.no, Vote.none]),
-      ], days: 5, dayMinutes: 600);
-      expect(disputed, {'b'});
-    });
-
-    test('jedno „nie” nie zabiera nikomu jego „koniecznie”, jeśli jest czas', () {
-      final all = [
-        for (var i = 0; i < 6; i++) _place('wspólne$i', [Vote.want, Vote.want]),
-        _place('stadion', [Vote.no, Vote.must]),
-      ];
-      expect(choosePlaces(all, days: 2, dayMinutes: 420), contains('stadion'));
-      expect(choosePlaces(all, days: 1, dayMinutes: 80), isNot(contains('stadion')));
-      expect(fullness([60, 60], days: 1, dayMinutes: 320), 0.5);
-    });
-
-    test('pilnuje czasu, posiłków, zamkniętych dni i zostawia stałe miejsca', () {
-      final random = Random(1);
-      for (var round = 0; round < 50; round++) {
-        final all = [
-          for (var i = 0; i < 30; i++)
-            _place('$i', [
-              for (var v = 0; v < 3; v++) Vote.values[random.nextInt(4)],
-            ], minutes: 20 + random.nextInt(120), food: random.nextInt(3) == 0),
-        ];
-        final days = 1 + random.nextInt(4);
-        final chosen = choosePlaces(all, days: days, dayMinutes: 420);
-        final picked = all.where((c) => chosen.contains(c.id));
-        expect(picked.fold(0, (sum, c) => sum + c.minutes + 20), lessThanOrEqualTo(days * 420));
-        expect(picked.where((c) => c.isFood).length, lessThanOrEqualTo(days * 2));
-        expect(picked.every((c) => c.votes.any((v) => v.weight > 0)), isTrue);
-      }
-      // 24 grudnia 2026 to czwartek.
-      final closed = choosePlaces([
-        _place('czwartek', [Vote.want], hours: 'Th 10:00-18:00'),
-        _place('niedziela', [Vote.must], hours: 'Su 10:00-18:00'),
-        _place('stałe', [Vote.no], fixed: true),
-      ], days: 2, dayMinutes: 600, first: DateTime(2026, 12, 24));
-      expect(closed, {'czwartek', 'stałe'});
-      expect(choosePlaces(const [], days: 2, dayMinutes: 600), isEmpty);
-    });
-  });
-
-  test('w każdym dniu jest coś dla każdego', () {
-    // Dwie okolice: w każdej są miejsca obu osób, ale najprostszy podział po położeniu je rozdziela.
-    final items = [
-      for (var i = 0; i < 4; i++)
-        DayItem(id: 'a$i', lat: 40.41 + i * 0.001, lng: -3.70, minutes: 60, fans: const [0]),
-      for (var i = 0; i < 4; i++)
-        DayItem(id: 'b$i', lat: 40.415 + i * 0.001, lng: -3.70, minutes: 60, fans: const [1]),
+  test('głosy trafiają do puli planu: chciane tak, niechciane nie, nic z planu nie ginie', () {
+    final [planned, liked, disputed, refused, ...] = state.catalog.placesIn('madrid');
+    state.addToPlan(trip, [planned.id, refused.id]);
+    trip.friends = [
+      FriendVotes(id: _anna, nick: 'Anna', votes: {liked.id: Vote.want, disputed.id: Vote.no, refused.id: Vote.no}),
     ];
-    final days = splitDays(items, 2);
-    for (final day in [1, 2]) {
-      final who = {for (final MapEntry(:key, :value) in days.entries) if (value == day) key[0]};
-      expect(who, {'a', 'b'}, reason: 'dzień $day');
-    }
+    // Jedno „nie” nie zabiera nikomu jego „koniecznie”.
+    state.vote(trip, disputed.id, Vote.must);
+    final arranger = Arranger(state, trip);
+    expect(arranger.pool(), {planned.id, liked.id, disputed.id, refused.id});
+    expect([for (final p in [planned, liked, disputed, refused]) arranger.unwanted(p.id)], [false, false, false, true]);
+    final fans = {for (final i in arranger.items(arranger.pool())) i.id: i.fans};
+    expect(fans[liked.id], {1: Vote.want.weight});
+    expect(fans[disputed.id], {0: Vote.must.weight});
   });
 
   group('głosy w podróży', () {
@@ -209,20 +147,14 @@ void main() {
       FriendVotes(id: _anna, nick: 'Anna', votes: {deck[1].id: Vote.must, deck[4].id: Vote.want}),
     ];
     final cards = ballot(state.catalog, trip, state.votersOf(trip));
-    VotePlan? result;
+    var arranged = 0;
     await tester.pumpWidget(
       MaterialApp(
-        home: Builder(
-          builder: (context) => TextButton(
-            onPressed: () async => result = await Navigator.of(
-              context,
-            ).push(MaterialPageRoute<VotePlan>(builder: (_) => VoteScreen(state: state, trip: trip))),
-            child: const Text('start'),
-          ),
+        home: Scaffold(
+          body: VoteView(state: state, trip: trip, onArrange: () => arranged++),
         ),
       ),
     );
-    await tester.tap(find.text('start'));
     await tester.pumpAndSettle();
     expect(find.text('Twoje głosy: 0 z ${cards.length}'), findsOneWidget);
 
@@ -244,13 +176,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Anna'), findsOneWidget);
     expect(find.byType(VoteMarks), findsNWidgets(2));
-    await tester.tap(find.text('Ułóż plan z głosów'));
-    await tester.pumpAndSettle();
-    expect(find.text('2 z 2 życzeń'), findsNWidgets(2));
-    await tester.tap(find.text('Ułóż za mnie'));
-    await tester.pumpAndSettle();
-    expect(result!.places, {cards[0].id, cards[1].id});
-    expect(result!.days, 3);
+    await tester.tap(find.text('Ułóż plan'));
+    expect(arranged, 1);
     expect(tester.takeException(), isNull);
   });
 }

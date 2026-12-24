@@ -2,6 +2,7 @@ import 'dart:isolate';
 import 'dart:math';
 
 import 'app_state.dart';
+import 'arranger.dart';
 import 'models.dart';
 import 'opening_hours.dart';
 import 'route_planner.dart';
@@ -37,10 +38,19 @@ class RouteOptions {
 
 /// Przystanek razem z dojściem, gotowy do pokazania na liście.
 class RouteStep {
-  const RouteStep({required this.place, required this.sub, required this.leg, required this.maybeClosed});
+  const RouteStep({
+    required this.place,
+    required this.sub,
+    required this.minutes,
+    required this.leg,
+    required this.maybeClosed,
+  });
 
   final Place place;
   final SubCategory sub;
+
+  /// Ile trwa wizyta.
+  final int minutes;
   final Leg leg;
   final bool maybeClosed;
 }
@@ -60,7 +70,7 @@ class RouteBuilder {
       id: p.id,
       lat: p.lat,
       lng: p.lng,
-      minutes: sub.minutes,
+      minutes: state.catalog.visitMinutes(p, sub),
       group: sub.id,
       category: sub.categoryId,
       value: value,
@@ -103,7 +113,7 @@ class RouteBuilder {
       fixedChoice: !options.discover,
       startAt: startAt,
     );
-    final stops = await _run(pool, request);
+    final stops = _daySchedule(options, pool) ?? await _run(pool, request);
     if (stops.isEmpty) return null;
     return TripRoute(
       stops: stops,
@@ -113,6 +123,19 @@ class RouteBuilder {
       discovered: options.discover,
       startName: options.start?.name,
     );
+  }
+
+  /// Trasa na cały dzień idzie w kolejności z planu, żeby godziny w obu miejscach się zgadzały.
+  List<String>? _daySchedule(RouteOptions options, List<RouteCandidate> pool) {
+    final day = options.day;
+    if (day == null || options.minutes != null || options.food == FoodWish.first || options.count < pool.length) {
+      return null;
+    }
+    final all = [for (final id in state.planOf(trip)) if (trip.dayFor(id) == day) ?state.catalog.place(id)];
+    return [
+      for (final (id, _) in Arranger(state, trip).schedule(day, all).stops)
+        if (!trip.visited.contains(id)) id,
+    ];
   }
 
   /// Liczy w tle, żeby mapa się nie zacinała.
@@ -183,6 +206,7 @@ class RouteBuilder {
       final place = state.catalog.place(id);
       if (place == null) continue;
       final sub = state.catalog.mainSub(place, {...trip.subs, ...state.interests});
+      final minutes = state.catalog.visitMinutes(place, sub);
       final street = streets != null && steps.length < streets.length ? streets[steps.length] : null;
       final leg = street == null
           ? Leg.between(lat, lng, place.lat, place.lng)
@@ -194,12 +218,13 @@ class RouteBuilder {
         RouteStep(
           place: place,
           sub: sub,
+          minutes: minutes,
           leg: leg,
           maybeClosed: hours != null && !hours.isOpen(now!.add(Duration(minutes: clock.round()))),
         ),
       );
       // Godziny liczymy od miejsca, w którym użytkownik teraz jest.
-      clock = visited ? 0 : clock + sub.minutes;
+      clock = visited ? 0 : clock + minutes;
       lat = place.lat;
       lng = place.lng;
     }

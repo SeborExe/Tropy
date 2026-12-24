@@ -51,9 +51,10 @@ flutter run --dart-define-from-file=supabase/public.json
 | `lib/cloud.dart` | Konto, oceny i synchronizacja podróży |
 | `lib/backend.dart` | Połączenie z Supabase |
 | `supabase/` | Baza: tabele, zasady i ich testy |
-| `lib/day_planner.dart` | Rozkładanie planu na dni |
+| `lib/day_planner.dart` | Rozkładanie planu na dni i godziny |
+| `lib/arranger.dart` | Łączy plan i głosy z układaniem dni, tłumaczy, co i czemu zostało w zapasie |
 | `lib/offline.dart` | Miasta pobrane na wyjazd: mapa i zdjęcia bez internetu |
-| `lib/voting.dart` | Głosowanie: talia miejsc i wybór tych, które trafią do planu |
+| `lib/voting.dart` | Głosowanie: talia miejsc i liczenie głosów |
 | `lib/collections.dart` | Kolekcje do odhaczania, np. wrocławskie krasnale |
 | `lib/opening_hours.dart` | Czytanie godzin otwarcia z OpenStreetMap |
 
@@ -99,11 +100,19 @@ Kolekcja pojawia się sama, gdy miasto ma dość pasujących miejsc (`lib/collec
 
 ### Głosowanie we wspólnej podróży
 
-Każdy głosuje na swoim telefonie: nie, chcę albo koniecznie. Talia (`ballot` w `lib/voting.dart`) jest u wszystkich ta sama: najpierw plan, potem wybory znajomych, na koniec polecane miejsca z zainteresowań podróży. `choosePlaces` wybiera miejsca tak, że każde kolejne spełnione życzenie tej samej osoby liczy się mniej, a `splitDays` pilnuje, żeby każdy dzień miał coś dla każdego. Głosy są w bazie przy członku podróży (`trip_members.votes`), zmienić można tylko swoje.
+Każdy głosuje na swoim telefonie: nie, chcę albo koniecznie. Talia (`ballot` w `lib/voting.dart`) jest u wszystkich ta sama: najpierw plan, potem wybory znajomych, na koniec polecane miejsca z zainteresowań podróży. Przy układaniu dni każde kolejne spełnione życzenie tej samej osoby liczy się mniej, a każdy dzień ma mieć coś dla każdego. Głosy są w bazie przy członku podróży (`trip_members.votes`), zmienić można tylko swoje.
 
 ### Plan z podziałem na dni
 
-`lib/day_planner.dart` rozkłada miejsca na dni: każdy dzień ma być w jednej okolicy, podobnie długi i z czymś do jedzenia, a z datą także bez miejsc zamkniętych w swoim dniu. Kolejność w dniu jest liczona na bieżąco. Numer dnia jest zapisany przy miejscu (`Trip.dayOf`) i synchronizuje się jak reszta planu.
+`lib/day_planner.dart` układa każdy dzień jak rozkład jazdy i ocenia go w minutach. Zasady:
+
+- Dzień to jedna okolica: liczy się droga i kara za rozdzielenie sąsiadów.
+- Dni są podobnie długie. Start o 10:00, koniec i liczba miejsc zależą od tempa (`Pace`).
+- Obiad 12:00–14:30, kolacja 17:30–20:30, bary od 18:30. Dwa posiłki pod rząd kosztują 80 minut, posiłek ponad limit 400. Gdy w dniu nie ma obiadu, wchodzi przerwa na jedzenie.
+- Z datą odpadają dni, w które miejsce jest zamknięte.
+- Co się nie mieści, zostaje w planie bez dnia. Powód liczy `Arranger.why`.
+
+Układ szuka się, wyjmując losowo część miejsc i wkładając je lepiej (120 prób, zawsze z tym samym ziarnem, więc wynik się powtarza). Numer dnia jest zapisany przy miejscu (`Trip.dayOf`) i synchronizuje się jak reszta planu, a kolejność i godziny (`scheduleDay`) każdy telefon liczy sam z tego samego zestawu miejsc. Tempo i limit posiłków są tylko w telefonie.
 
 ### Zdjęcia przy ocenach
 
