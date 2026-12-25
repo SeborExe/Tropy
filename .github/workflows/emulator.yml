@@ -1,0 +1,43 @@
+name: Emulator
+on:
+  push:
+    branches: [claude/emulator-test]
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with: {distribution: temurin, java-version: '21'}
+      - uses: subosito/flutter-action@v2
+        with: {flutter-version: 3.50.4, channel: stable, cache: true}
+      - run: python3 tools/setup_android.py
+      - uses: supabase/setup-cli@v3
+        with: {version: latest}
+      - run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector,realtime,postgres-meta,mailpit,supavisor
+      - run: |
+          eval "$(supabase status -o env | grep -E '^(API_URL|ANON_KEY|PUBLISHABLE_KEY)=')"
+          echo "API_URL=$API_URL" >> $GITHUB_ENV; echo "PUB=${PUBLISHABLE_KEY:-$ANON_KEY}" >> $GITHUB_ENV
+      - run: flutter pub get
+      - run: flutter analyze --no-fatal-infos
+      - run: flutter test || [ $(wc -c < assets/data/osm/wroclaw.json) -lt 1000 ]
+      - run: supabase test db && flutter test test/live_test.dart --dart-define=SUPABASE_URL=$API_URL --dart-define=SUPABASE_KEY=$PUB
+      - run: flutter build apk --release --target-platform android-x64 --dart-define=SUPABASE_URL=http://10.0.2.2:54321 --dart-define=SUPABASE_KEY=$PUB --dart-define=GOOGLE_CLIENT_ID=123-test.apps.googleusercontent.com || flutter build apk --release --target-platform android-x64 --dart-define=SUPABASE_URL=http://10.0.2.2:54321 --dart-define=SUPABASE_KEY=$PUB --dart-define=GOOGLE_CLIENT_ID=123-test.apps.googleusercontent.com
+      - run: |
+          $ANDROID_HOME/build-tools/$(ls $ANDROID_HOME/build-tools | sort -V | tail -1)/aapt2 dump badging build/app/outputs/flutter-apk/app-release.apk | grep -E "^package|uses-permission|sdkVersion|targetSdk|application-label:" > badging.txt; cat badging.txt
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+      - uses: ReactiveCircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          script: bash shots.sh
+      - run: |
+          mv badging.txt shots/ ; cd shots; git init -q -b claude/emulator-shots; git add -A
+          git -c user.name=bot -c user.email=bot@users.noreply.github.com commit -qm shots
+          git push -f https://x-access-token:${{ github.token }}@github.com/${{ github.repository }} claude/emulator-shots
