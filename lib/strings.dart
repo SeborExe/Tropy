@@ -386,8 +386,15 @@ class Strings {
   String get change => _t('Zmień', 'Change');
   String get another => _t('Inna trasa', 'Another');
   String get addAll => _t('Do planu', 'To plan');
-  String get wholeRoute => _t('Cała trasa w Mapach Google', 'Whole route in Google Maps');
-  String nextStop(String name) => _t('Prowadź: $name', 'Go to: $name');
+  String wholeRoute(int n, {required bool all}) => all
+      ? _t('Cała trasa w Mapach Google', 'Whole route in Google Maps')
+      : _t('Pierwsze $n miejsc w Mapach Google', 'First $n places in Google Maps');
+  String get wholeRouteHint => _t(
+    'Mapy Google pokażą całość pieszo. Żeby sprawdzić przejazd komunikacją, dotknij odcinka na liście.',
+    'Google Maps will show it all on foot. To check transit, tap a leg in the list.',
+  );
+  String get openLeg => _t('Otwórz odcinek w Mapach Google', 'Open this leg in Google Maps');
+  String nextStop(String name) => _t('Tylko do: $name', 'Only to: $name');
   String get routeDone => _t('Trasa ukończona!', 'Route finished!');
   String get remove => _t('Usuń z trasy', 'Remove from route');
   String get maybeClosed => _t('może być zamknięte', 'may be closed');

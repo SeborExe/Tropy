@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../app_state.dart';
 import '../look.dart';
+import '../maps_links.dart';
 import '../models.dart';
 import '../route_builder.dart';
 
@@ -21,8 +22,7 @@ class RouteView extends StatelessWidget {
     required this.onPlan,
     required this.onAnother,
     required this.onOpen,
-    required this.onNavigate,
-    required this.onWholeRoute,
+    required this.onMaps,
     required this.onAddAll,
   });
 
@@ -35,8 +35,9 @@ class RouteView extends StatelessWidget {
   final VoidCallback onPlan;
   final VoidCallback? onAnother;
   final ValueChanged<Place> onOpen;
-  final ValueChanged<RouteStep> onNavigate;
-  final ValueChanged<List<RouteStep>> onWholeRoute;
+
+  /// Otwiera przygotowany adres Map Google.
+  final ValueChanged<Uri> onMaps;
   final VoidCallback onAddAll;
 
   @override
@@ -78,6 +79,7 @@ class RouteView extends StatelessWidget {
     ];
     final minutes = steps.fold(0.0, (sum, step) => sum + step.leg.minutes + step.minutes);
     final meters = steps.fold(0.0, (sum, step) => sum + step.leg.meters);
+    final city = state.catalog.city(trip.cityId)!;
     final missing = route.discovered && !trip.plan.containsAll(route.stops);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -100,16 +102,30 @@ class RouteView extends StatelessWidget {
               const SizedBox(height: 10),
               if (left.isEmpty)
                 Text(s.routeDone, style: text.titleMedium)
-              else
-                FilledButton.icon(
-                  onPressed: () => onNavigate(left.first),
-                  icon: const Icon(Icons.navigation),
+              else ...[
+                if (left.length > 1) ...[
+                  FilledButton.icon(
+                    onPressed: () => onMaps(mapsWhole(route, left, city)),
+                    icon: const Icon(Icons.map_outlined),
+                    label: Text(s.wholeRoute(mapsStops, all: left.length <= mapsStops)),
+                  ),
+                  if (left.any((step) => !step.leg.walking))
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Text(s.wholeRouteHint, style: text.bodySmall),
+                    ),
+                  const SizedBox(height: 8),
+                ],
+                OutlinedButton.icon(
+                  onPressed: () => onMaps(mapsNext(route, left.first, city)),
+                  icon: const Icon(Icons.navigation_outlined),
                   label: Text(
                     s.nextStop(left.first.place.name(state.lang)),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
+              ],
               Wrap(
                 children: [
                   TextButton.icon(onPressed: onPlan, icon: const Icon(Icons.tune), label: Text(s.change)),
@@ -130,19 +146,12 @@ class RouteView extends StatelessWidget {
             ],
           ),
         ),
-        for (final (i, step) in steps.indexed) _stop(context, route, i, step),
+        for (final (i, step) in steps.indexed) _stop(context, route, steps, i),
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              if (left.length > 1)
-                OutlinedButton.icon(
-                  onPressed: () => onWholeRoute(left),
-                  icon: const Icon(Icons.map_outlined),
-                  label: Text(s.wholeRoute),
-                ),
-              const SizedBox(height: 10),
               Text(switch (streets) {
                 StreetStatus.loading => s.streetsLoading,
                 StreetStatus.ready => s.streetsReady,
@@ -171,7 +180,8 @@ class RouteView extends StatelessWidget {
     );
   }
 
-  Widget _stop(BuildContext context, TripRoute route, int i, RouteStep step) {
+  Widget _stop(BuildContext context, TripRoute route, List<RouteStep> steps, int i) {
+    final step = steps[i];
     final s = state.s;
     final scheme = Theme.of(context).colorScheme;
     final visited = trip.visited.contains(step.place.id);
@@ -179,26 +189,30 @@ class RouteView extends StatelessWidget {
     final distance = s.distance(step.leg.meters);
     return Column(
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(35, 0, 20, 0),
-          child: Row(
-            children: [
-              // Pionowa kreska łączy kolejne przystanki.
-              Container(width: 2, height: 26, color: scheme.outlineVariant),
-              const SizedBox(width: 22),
-              Icon(
-                step.leg.walking ? Icons.directions_walk : Icons.directions_transit,
-                size: 18,
-                color: scheme.onSurfaceVariant,
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  step.leg.walking ? s.walk(time, distance) : s.transit(time, distance),
-                  style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
+        InkWell(
+          onTap: () => onMaps(mapsLeg(route, steps, i, state.catalog.city(trip.cityId)!)),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(35, 0, 20, 0),
+            child: Row(
+              children: [
+                // Pionowa kreska łączy kolejne przystanki.
+                Container(width: 2, height: 44, color: scheme.outlineVariant),
+                const SizedBox(width: 22),
+                Icon(
+                  step.leg.walking ? Icons.directions_walk : Icons.directions_transit,
+                  size: 18,
+                  color: scheme.onSurfaceVariant,
                 ),
-              ),
-            ],
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    step.leg.walking ? s.walk(time, distance) : s.transit(time, distance),
+                    style: TextStyle(fontSize: 13, color: scheme.onSurfaceVariant),
+                  ),
+                ),
+                Icon(Icons.open_in_new, size: 18, color: scheme.onSurfaceVariant, semanticLabel: s.openLeg),
+              ],
+            ),
           ),
         ),
         ListTile(

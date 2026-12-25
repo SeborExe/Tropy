@@ -47,6 +47,7 @@ flutter run --dart-define-from-file=supabase/public.json
 | `lib/app_state.dart` | Podróże, profil zainteresowań i ich zapis w telefonie |
 | `lib/route_planner.dart` | Algorytm wyznaczania trasy |
 | `lib/route_builder.dart` | Dobór miejsc do trasy: zainteresowania, polecane, głód |
+| `lib/maps_links.dart` | Adresy do Map Google: cała trasa, następne miejsce, jeden odcinek |
 | `lib/street_router.dart` | Drogi ulicami (OSRM) i wyszukiwarka adresów (Photon) |
 | `lib/cloud.dart` | Konto, oceny i synchronizacja podróży |
 | `lib/backend.dart` | Połączenie z Supabase |
