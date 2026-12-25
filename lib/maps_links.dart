@@ -1,5 +1,6 @@
 import 'models.dart';
 import 'route_builder.dart';
+import 'route_planner.dart';
 
 /// Mapy Google przyjmują cel i do dziewięciu punktów pośrednich.
 const mapsStops = 10;
@@ -30,10 +31,21 @@ Uri mapsLeg(TripRoute route, List<RouteStep> steps, int index, City city) => _di
 /// Wszystkie pozostałe miejsca naraz, najwyżej [mapsStops].
 ///
 /// Zawsze pieszo: w trybie komunikacji Mapy Google nie obsługują przystanków po drodze.
-Uri mapsWhole(TripRoute route, List<RouteStep> left, City city) {
+/// I zawsze ze startem: bez niego aplikacja Map pomija przystanki i pokazuje samo pierwsze miejsce.
+/// [me] to bieżąca lokalizacja, a [last] ostatnie odwiedzone miejsce trasy.
+Uri mapsWhole(TripRoute route, List<RouteStep> left, City city, {({double lat, double lng})? me, Place? last}) {
   final places = [for (final step in left.take(mapsStops)) step.place];
+  // Przy planowaniu z domu lokalizacja jest w innym mieście i nie nadaje się na start.
+  final here = me != null && distanceMeters(me.lat, me.lng, city.lat, city.lng) <= cityRadius ? me : null;
+  final start =
+      _start(route, places.first) ??
+      (here != null
+          ? '${here.lat},${here.lng}'
+          : last != null
+          ? mapsTarget(last, city)
+          : '${route.lat},${route.lng}');
   Uri link(String Function(Place) target) => _directions({
-    'origin': ?_start(route, places.first),
+    'origin': start,
     if (places.length > 1) 'waypoints': places.take(places.length - 1).map(target).join('|'),
     'destination': target(places.last),
     'travelmode': 'walking',

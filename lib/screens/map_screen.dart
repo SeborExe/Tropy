@@ -1265,6 +1265,10 @@ class _MapScreenState extends State<MapScreen> {
                 onAnother: _options == null ? () => _askRoute() : () => _makeRoute(_options!, another: true),
                 onOpen: _openFromList,
                 onMaps: _openMaps,
+                me: switch (_me) {
+                  final Position at => (lat: at.latitude, lng: at.longitude),
+                  _ => null,
+                },
                 onAddAll: _addRouteToPlan,
               ),
             )

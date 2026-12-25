@@ -23,6 +23,7 @@ class RouteView extends StatelessWidget {
     required this.onAnother,
     required this.onOpen,
     required this.onMaps,
+    this.me,
     required this.onAddAll,
   });
 
@@ -38,6 +39,9 @@ class RouteView extends StatelessWidget {
 
   /// Otwiera przygotowany adres Map Google.
   final ValueChanged<Uri> onMaps;
+
+  /// Bieżąca lokalizacja, jeśli jest znana.
+  final ({double lat, double lng})? me;
   final VoidCallback onAddAll;
 
   @override
@@ -77,6 +81,7 @@ class RouteView extends StatelessWidget {
       for (final step in steps)
         if (!trip.visited.contains(step.place.id)) step,
     ];
+    final last = steps.where((step) => trip.visited.contains(step.place.id)).lastOrNull?.place;
     final minutes = steps.fold(0.0, (sum, step) => sum + step.leg.minutes + step.minutes);
     final meters = steps.fold(0.0, (sum, step) => sum + step.leg.meters);
     final city = state.catalog.city(trip.cityId)!;
@@ -105,7 +110,7 @@ class RouteView extends StatelessWidget {
               else ...[
                 if (left.length > 1) ...[
                   FilledButton.icon(
-                    onPressed: () => onMaps(mapsWhole(route, left, city)),
+                    onPressed: () => onMaps(mapsWhole(route, left, city, me: me, last: last)),
                     icon: const Icon(Icons.map_outlined),
                     label: Text(s.wholeRoute(mapsStops, all: left.length <= mapsStops)),
                   ),

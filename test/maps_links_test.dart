@@ -45,11 +45,24 @@ void main() {
     expect(query['travelmode'], 'walking');
   });
 
-  test('po odwiedzeniu pierwszego miejsca trasa rusza z bieżącej lokalizacji', () {
-    final route = routeOf(state.catalog.placesIn('tokyo').take(4));
-    final query = mapsWhole(route, stepsOf(route).skip(1).toList(), city).queryParameters;
-    expect(query.containsKey('origin'), isFalse);
-    expect(query['waypoints']!.split('|'), hasLength(2));
+  test('start jest podany zawsze, bo bez niego Mapy Google gubią przystanki', () {
+    final places = state.catalog.placesIn('tokyo').take(4).toList();
+    const here = (lat: 35.66, lng: 139.70);
+    const home = (lat: 52.23, lng: 21.01);
+    final mine = routeOf(places, fromMe: true);
+    String? origin(TripRoute route, {int skip = 0, ({double lat, double lng})? me, Place? last}) => mapsWhole(
+      route,
+      stepsOf(route).skip(skip).toList(),
+      city,
+      me: me,
+      last: last,
+    ).queryParameters['origin'];
+    expect(origin(mine, me: here), '35.66,139.7');
+    expect(origin(mine), '35.674,139.755', reason: 'miejsce, w którym trasa powstała');
+    final chosen = routeOf(places);
+    expect(origin(chosen, me: here), '35.674,139.755', reason: 'wybrany punkt jest ważniejszy');
+    expect(origin(chosen, skip: 1, me: here, last: places[0]), '35.66,139.7');
+    expect(origin(chosen, skip: 1, me: home, last: places[0]), mapsTarget(places[0], city));
   });
 
   test('długa trasa mieści się w limitach Map Google w każdym mieście', () {
@@ -113,6 +126,7 @@ void main() {
     await tester.tap(find.textContaining('Tylko do:'));
     await tester.tap(find.byIcon(Icons.open_in_new).at(2));
     expect([for (final q in opened) q['waypoints']?.split('|').length], [4, null, null]);
+    expect(opened[0]['origin'], isNotNull);
     expect(opened[2]['origin'], isNotNull);
     expect(tester.takeException(), isNull);
   });

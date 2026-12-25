@@ -9,9 +9,6 @@ import '../models.dart';
 import '../route_planner.dart';
 import '../street_router.dart';
 
-/// Dalej od centrum miasta niż tyle metrów trasa nie może się zaczynać.
-const cityRadius = 45000.0;
-
 /// Wybór punktu startu: przesuwaniem mapy pod znacznikiem albo wyszukiwaniem.
 class StartPicker extends StatefulWidget {
   const StartPicker({super.key, required this.state, required this.city, this.initial});
