@@ -146,7 +146,7 @@ class RouteView extends StatelessWidget {
             ],
           ),
         ),
-        for (final (i, step) in steps.indexed) _stop(context, route, steps, i),
+        for (var i = 0; i < steps.length; i++) _stop(context, route, steps, i),
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
           child: Column(
