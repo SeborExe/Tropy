@@ -29,7 +29,6 @@ import 'place_thumb.dart';
 import 'route_sheet.dart';
 import 'route_view.dart';
 import 'share.dart';
-import 'start_picker.dart';
 import 'trip_menu.dart';
 import 'vote_screen.dart';
 
