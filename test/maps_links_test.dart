@@ -40,8 +40,8 @@ void main() {
     final route = routeOf(places);
     final query = mapsWhole(route, stepsOf(route), city).queryParameters;
     expect(query['origin'], '35.674,139.755');
-    expect(query['waypoints']!.split('|'), [for (final p in places.take(4)) mapsTarget(p, city)]);
-    expect(query['destination'], mapsTarget(places.last, city));
+    expect(query['waypoints']!.split('|'), [for (final p in places.take(4)) '${p.lat},${p.lng}']);
+    expect(query['destination'], '${places.last.lat},${places.last.lng}');
     expect(query['travelmode'], 'walking');
   });
 
@@ -62,7 +62,7 @@ void main() {
     final chosen = routeOf(places);
     expect(origin(chosen, me: here), '35.674,139.755', reason: 'wybrany punkt jest ważniejszy');
     expect(origin(chosen, skip: 1, me: here, last: places[0]), '35.66,139.7');
-    expect(origin(chosen, skip: 1, me: home, last: places[0]), mapsTarget(places[0], city));
+    expect(origin(chosen, skip: 1, me: home, last: places[0]), '${places[0].lat},${places[0].lng}');
   });
 
   test('długa trasa mieści się w limitach Map Google w każdym mieście', () {

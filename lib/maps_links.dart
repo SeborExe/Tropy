@@ -5,10 +5,9 @@ import 'route_planner.dart';
 /// Mapy Google przyjmują cel i do dziewięciu punktów pośrednich.
 const mapsStops = 10;
 
-/// Dłuższe adresy Mapy Google odrzucają.
-const _longest = 2048;
-
 Uri _directions(Map<String, String> query) => Uri.https('www.google.com', '/maps/dir/', {'api': '1', ...query});
+
+String _point(Place p) => '${p.lat},${p.lng}';
 
 /// Punkt startu trasy. Null oznacza bieżącą lokalizację w telefonie.
 String? _start(TripRoute route, Place first) =>
@@ -32,6 +31,7 @@ Uri mapsLeg(TripRoute route, List<RouteStep> steps, int index, City city) => _di
 ///
 /// Zawsze pieszo: w trybie komunikacji Mapy Google nie obsługują przystanków po drodze.
 /// I zawsze ze startem: bez niego aplikacja Map pomija przystanki i pokazuje samo pierwsze miejsce.
+/// Miejsca są tu współrzędnymi: jedna nazwa, której Mapy nie rozpoznają, psuje całą trasę.
 /// [me] to bieżąca lokalizacja, a [last] ostatnie odwiedzone miejsce trasy.
 Uri mapsWhole(TripRoute route, List<RouteStep> left, City city, {({double lat, double lng})? me, Place? last}) {
   final places = [for (final step in left.take(mapsStops)) step.place];
@@ -42,14 +42,12 @@ Uri mapsWhole(TripRoute route, List<RouteStep> left, City city, {({double lat, d
       (here != null
           ? '${here.lat},${here.lng}'
           : last != null
-          ? mapsTarget(last, city)
+          ? _point(last)
           : '${route.lat},${route.lng}');
-  Uri link(String Function(Place) target) => _directions({
+  return _directions({
     'origin': start,
-    if (places.length > 1) 'waypoints': places.take(places.length - 1).map(target).join('|'),
-    'destination': target(places.last),
+    if (places.length > 1) 'waypoints': places.take(places.length - 1).map(_point).join('|'),
+    'destination': _point(places.last),
     'travelmode': 'walking',
   });
-  final named = link((p) => mapsTarget(p, city));
-  return named.toString().length <= _longest ? named : link((p) => '${p.lat},${p.lng}');
 }
