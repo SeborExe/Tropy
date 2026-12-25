@@ -1,0 +1,49 @@
+BRAK Wait
+ok Profile 985,201
+ok PL 713,842
+ok Tokio 287,1096
+ok Ramen 716,1026
+BRAK Ikony miasta
+BRAK Ikony miasta
+BRAK Ikony miasta
+BRAK Ikony miasta
+BRAK Ikony miasta
+ok Ikony miasta 232,1723
+ok Tarasy 342,1130
+ok Pokaż na mapie 540,2240
+ok Trasa 756,2248
+ok Wyznacz 540,1696
+ok Wyznacz 540,2219
+ok Cała trasa 540,668
+ok SKIP 880,201
+BRAK Skip
+BRAK Not now
+BRAK Got it
+BRAK Accept
+MAPY     topResumedActivity=ActivityRecord{a85e01a u0 com.google.android.apps.maps/com.google.android.maps.MapsActivity t9}
+      Intent { act=android.intent.action.VIEW dat=https://www.google.com/maps/dir/?api=1&origin=35.6739983%2C139.7549983&waypoints=35.658564%2C139.74544%7C35.658286%2C139.702262%7C35.659503%2C139.700544%7C35.659659%2C139.700841&destination=35.6612%2C139.7006&travelmode=walking flg=0x10000000 cmp=com.google.android.apps.maps/com.google.android.maps.MapsActivity (has extras) }
+  ResumedActivity: ActivityRecord{a85e01a u0 com.google.android.apps.maps/com.google.android.maps.MapsActivity t9}
+
+EKRAN walking directions | walking. 34 minutes. via 都道301号. 2.4 km. Activate to open step list | 34 min | to Tokyo Tower, 4-chōme-2-8 Shibakōen, Minato City, Tokyo 105-0011, Japan | 2.4 km | via 都道301号 | 〒100-0012 Tokyo, Chiyoda City, Hibiyakōen, 1−6 レストラン日比谷パレス, Japan | Navigate up | 〒100-0012 Tokyo, Chiyoda City, Hibiyakōen, 1−6 レストラン日比谷パレス, Japan | 4 stops | Shibuya MODI, 1 Chome-21-3 Jinnan, Shibuya, Tokyo 150-0041, Japan | Overflow menu | Driving mode | Transit mode | Walking mode: 1 hr 49 | 1 hr 49 | Ride service | Bicycling mode | Layers | Search along route | Start navigation | Start | Steps | Re-center map to your location
+ok Tylko do 540,931
+BRAK SKIP
+BRAK Skip
+BRAK Not now
+BRAK Got it
+BRAK Accept
+MAPY     topResumedActivity=ActivityRecord{a85e01a u0 com.google.android.apps.maps/com.google.android.maps.MapsActivity t9}
+      Intent { act=android.intent.action.VIEW dat=https://www.google.com/maps/dir/?api=1&origin=35.6739983%2C139.7549983&waypoints=35.658564%2C139.74544%7C35.658286%2C139.702262%7C35.659503%2C139.700544%7C35.659659%2C139.700841&destination=35.6612%2C139.7006&travelmode=walking flg=0x10000000 cmp=com.google.android.apps.maps/com.google.android.maps.MapsActivity (has extras) }
+  ResumedActivity: ActivityRecord{a85e01a u0 com.google.android.apps.maps/com.google.android.maps.MapsActivity t9}
+
+EKRAN walking directions | walking. 34 minutes. via 都道301号. 2.4 km. Activate to open step list | 34 min | (2.4 km) | via 都道301号 | Use caution–walking directions may not always reflect real-world conditions. | 35 min | Navigate up | Your location | Tokyo Tower, 4-chōme-2-8 Shibakōen, Minato City, Tokyo 105-0011, Japan | Overflow menu | Swap start and destination | Driving mode | Transit mode | Walking mode: 34 min | 34 min | Ride service | Bicycling mode | Layers | Search along route | Preview route using Street view imagery for step 17 of 17 | Start navigation | Start | Steps | Re-center map to your location
+ok min 540,696
+BRAK SKIP
+BRAK Skip
+BRAK Not now
+BRAK Got it
+BRAK Accept
+MAPY     topResumedActivity=ActivityRecord{9ccbd45 u0 app.tropy.tropy/.MainActivity t8}
+      Intent { act=android.intent.action.VIEW dat=https://www.google.com/maps/dir/?api=1&origin=35.6739983%2C139.7549983&waypoints=35.658564%2C139.74544%7C35.658286%2C139.702262%7C35.659503%2C139.700544%7C35.659659%2C139.700841&destination=35.6612%2C139.7006&travelmode=walking flg=0x10000000 cmp=com.google.android.apps.maps/com.google.android.maps.MapsActivity (has extras) }
+  ResumedActivity: ActivityRecord{9ccbd45 u0 app.tropy.tropy/.MainActivity t8}
+
+EKRAN Zamknij | Fot. Kakidai, CC BY-SA 4.0 | Tarasy i punkty widokowe · 5,1 km | Shibuya Sky | 渋谷スカイ | Otwarty dach wieżowca Shibuya Scramble Square, prosto nad słynnym skrzyżowaniem. | Zarezerwuj wejście na zachód słońca. | Dodaj do planu | Byłem tutaj | Nawiguj | 10:00–20:00&#10;Godziny pochodzą z OpenStreetMap i mogą być nieaktualne. | Strona internetowa&#10;www.shibuya-scramble-square.com | Oceny | Nikt jeszcze nie ocenił tego miejsca. | Siatka

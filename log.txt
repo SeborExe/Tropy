@@ -1,0 +1,4 @@
+12-25 11:21:03.685  4366  4398 I flutter : [IMPORTANT:flutter/shell/platform/android/android_context_gl_impeller.cc(105)] Using the Impeller rendering backend (OpenGLES).
+12-25 11:21:13.929  4366  4718 I flutter : [IMPORTANT:flutter/shell/platform/android/android_context_gl_impeller.cc(105)] Using the Impeller rendering backend (OpenGLES).
+12-25 11:23:39.942   521  2470 I ActivityTaskManager: START u0 {act=android.intent.action.VIEW dat=https://www.google.com/... cmp=com.google.android.apps.maps/com.google.android.maps.MapsActivity (has extras)} with LAUNCH_SINGLE_TASK from uid 10192 (BAL_ALLOW_VISIBLE_WINDOW) result code=0
+12-25 11:24:39.270   521   600 I ActivityTaskManager: START u0 {act=android.intent.action.VIEW dat=https://www.google.com/... cmp=com.google.android.apps.maps/com.google.android.maps.MapsActivity (has extras)} with LAUNCH_SINGLE_TASK from uid 10192 (BAL_ALLOW_VISIBLE_WINDOW) result code=2
