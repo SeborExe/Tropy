@@ -29,7 +29,6 @@ import 'place_thumb.dart';
 import 'route_sheet.dart';
 import 'route_view.dart';
 import 'share.dart';
-import 'start_picker.dart';
 import 'trip_menu.dart';
 import 'vote_screen.dart';
 
@@ -886,46 +885,15 @@ class _MapScreenState extends State<MapScreen> {
     unawaited(_askRoute(start: StartPoint(lat: at.latitude, lng: at.longitude, name: _state.s.mapPoint)));
   }
 
-  Future<void> _openMaps(Map<String, String> query) async {
+  Future<void> _openMaps(Uri link) async {
     final messenger = ScaffoldMessenger.of(context);
     var ok = false;
     try {
-      ok = await launchUrl(
-        Uri.https('www.google.com', '/maps/dir/', {'api': '1', ...query}),
-        mode: LaunchMode.externalApplication,
-      );
+      ok = await launchUrl(link, mode: LaunchMode.externalApplication);
     } on Object catch (e) {
       debugPrint('Mapy Google: $e');
     }
     if (!ok) messenger.showSnackBar(SnackBar(content: Text(_state.s.cannotOpen)));
-  }
-
-  void _navigate(RouteStep step) {
-    final city = _state.catalog.city(_trip.cityId)!;
-    final route = _trip.route!;
-    unawaited(
-      _openMaps({
-        // Z wybranego punktu startujemy tylko do pierwszego miejsca, potem z bieżącej lokalizacji.
-        if (!route.fromMe && step.place.id == route.stops.first) 'origin': '${route.lat},${route.lng}',
-        'destination': mapsTarget(step.place, city),
-        'travelmode': step.leg.walking ? 'walking' : 'transit',
-      }),
-    );
-  }
-
-  void _wholeRoute(List<RouteStep> steps) {
-    final city = _state.catalog.city(_trip.cityId)!;
-    final route = _trip.route!;
-    // Mapy Google przyjmują do dziewięciu punktów pośrednich.
-    final shown = steps.take(10).toList();
-    unawaited(
-      _openMaps({
-        if (!route.fromMe && shown.first.place.id == route.stops.first) 'origin': '${route.lat},${route.lng}',
-        'waypoints': shown.take(shown.length - 1).map((e) => mapsTarget(e.place, city)).join('|'),
-        'destination': mapsTarget(shown.last.place, city),
-        if (shown.every((e) => e.leg.walking)) 'travelmode': 'walking',
-      }),
-    );
   }
 
   Future<void> _rename() async {
@@ -1295,8 +1263,11 @@ class _MapScreenState extends State<MapScreen> {
                 onPlan: _askRoute,
                 onAnother: _options == null ? () => _askRoute() : () => _makeRoute(_options!, another: true),
                 onOpen: _openFromList,
-                onNavigate: _navigate,
-                onWholeRoute: _wholeRoute,
+                onMaps: _openMaps,
+                me: switch (_me) {
+                  final Position at => (lat: at.latitude, lng: at.longitude),
+                  _ => null,
+                },
                 onAddAll: _addRouteToPlan,
               ),
             )

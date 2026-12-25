@@ -27,6 +27,9 @@ class Leg {
   final bool walking;
 }
 
+/// Dalej od centrum miasta niż tyle metrów trasa nie może się zaczynać.
+const cityRadius = 45000.0;
+
 double distanceMeters(double lat1, double lng1, double lat2, double lng2) {
   const rad = pi / 180;
   final h =
